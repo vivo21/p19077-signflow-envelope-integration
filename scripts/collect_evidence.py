@@ -16,7 +16,7 @@ VENV_PY = ROOT / ".venv" / "Scripts" / "python.exe"
 if not VENV_PY.exists():
     VENV_PY = ROOT / ".venv" / "bin" / "python"
 
-BRANCHES = ["main", "solution-ref", "alt-ref", "evade-1", "evade-2", "evade-3", "evade-4"]
+BRANCHES = ["main", "solution-ref", "alt-ref", "evade-1", "evade-2", "evade-3", "evade-4", "evade-5", "evade-6"]
 
 
 def git(*args, check=True):

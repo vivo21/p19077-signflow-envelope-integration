@@ -17,7 +17,7 @@ CLONE = CLONE_PARENT / "fresh"
 EVIDENCE = ROOT / "evidence"
 PYTHON = os.environ.get("SIGNFLOW_PYTHON", r"C:\Users\Hzj\.workbuddy\binaries\python\versions\3.13.12\python.exe")
 
-BRANCHES = ["main", "solution-ref", "alt-ref", "evade-1", "evade-2", "evade-3", "evade-4"]
+BRANCHES = ["main", "solution-ref", "alt-ref", "evade-1", "evade-2", "evade-3", "evade-4", "evade-5", "evade-6"]
 PATCHES = [
     ("solution/reference.patch", "solution-ref"),
     ("solution/alternative.patch", "alt-ref"),
@@ -25,6 +25,8 @@ PATCHES = [
     ("evasion/evade-2.patch", "evade-2"),
     ("evasion/evade-3.patch", "evade-3"),
     ("evasion/evade-4.patch", "evade-4"),
+    ("evasion/evade-5.patch", "evade-5"),
+    ("evasion/evade-6.patch", "evade-6"),
 ]
 
 ENV_DB = {

@@ -13,6 +13,8 @@ PATCHES = [
     ("evade-2", "evasion/evade-2.patch"),
     ("evade-3", "evasion/evade-3.patch"),
     ("evade-4", "evasion/evade-4.patch"),
+    ("evade-5", "evasion/evade-5.patch"),
+    ("evade-6", "evasion/evade-6.patch"),
 ]
 
 
