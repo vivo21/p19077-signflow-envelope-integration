@@ -2,7 +2,7 @@
 
 环境（`evidence/versions.txt` 实测）：Python 3.13.14（Windows 11 10.0.26300）、Django 5.1.15、psycopg 3.3.11、
 pytest 9.2.0、pytest-django 4.11.1、tzdata 2026.6、waitress 3.0.2；PostgreSQL 17.6。
-判分库：仓库 `main` 的 `.venv` 七分支证据跑在共享本地 PG（127.0.0.1:5433）；全新克隆证据跑在独立本地 PG 17.6 集群（127.0.0.1:55433，`SIGNFLOW_DB_PORT` 覆盖，同一 PostgreSQL 17.6 二进制）。两者都经 verifier 的 `--create-db` 在全新测试库上从零 `migrate`。
+判分库：最终的七分支证据与全新克隆证据均跑在独立本地 PostgreSQL 17.6 集群（127.0.0.1:55433，`SIGNFLOW_DB_PORT` 覆盖；与默认 5433 同一 PostgreSQL 17.6 二进制、同一 `run_verifier.py`）。每次经 verifier 的 `--create-db` 在全新测试库上从零 `migrate`；s01 的 `due_at` 已改为相对当前时间生成，最后一版证据为修复后重跑。
 
 ## 1. verifier 组成（34 例）
 
