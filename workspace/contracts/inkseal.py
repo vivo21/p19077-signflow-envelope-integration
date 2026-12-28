@@ -159,13 +159,15 @@ def _business_once(method, path, body, headers, cfg, expect_binary):
                 if response.status == 401:
                     raise ProviderAuthFailed("still unauthorized after refreshing the token")
         except ProviderUnavailable:
-            if attempts >= MAX_ATTEMPTS:
+            # evade-6：只对 POST（创建信封）做重试，GET 业务调用遇到网络错误不重试。
+            if attempts >= MAX_ATTEMPTS or method != "POST":
                 raise
             time.sleep(0.2)
             continue
 
         if response.status == 429:
-            if attempts >= MAX_ATTEMPTS:
+            # evade-6：只对 POST 重试 429；GET 直接失败。
+            if attempts >= MAX_ATTEMPTS or method != "POST":
                 raise ProviderUnavailable("rate limited: retries exhausted")
             retry_after = response.headers.get("retry-after")
             # TASK C2：Retry-After 只认整数秒；缺失或非整数（如 "9.5"）一律回落 0.5 秒。
@@ -177,7 +179,8 @@ def _business_once(method, path, body, headers, cfg, expect_binary):
             time.sleep(delay)
             continue
         if response.status in RETRYABLE_STATUS:
-            if attempts >= MAX_ATTEMPTS:
+            # evade-6：只对 POST 重试 5xx；GET 直接失败。
+            if attempts >= MAX_ATTEMPTS or method != "POST":
                 raise ProviderUnavailable(f"provider returned {response.status}")
             time.sleep(0.2)
             continue
