@@ -36,6 +36,16 @@ class Contract(models.Model):
     document_size = models.IntegerField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # --- InkSeal 联调新增（均可空） ---
+    envelope_id = models.CharField(max_length=64, null=True, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    signed_at = models.DateTimeField(null=True, blank=True)
+    declined_at = models.DateTimeField(null=True, blank=True)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    last_event_at = models.DateTimeField(null=True, blank=True)
+    submit_key = models.CharField(max_length=64, null=True, blank=True)
+    signed_document = models.BinaryField(null=True, blank=True)
+    signed_document_sha256 = models.CharField(max_length=64, null=True, blank=True)
 
     class Meta:
         ordering = ["id"]
@@ -58,3 +68,22 @@ class Signer(models.Model):
 
     def __str__(self):
         return f"{self.order}. {self.name}"
+
+
+class ProviderToken(models.Model):
+    """跨进程共享的 provider 访问令牌缓存（单行，name 固定）。"""
+
+    name = models.CharField(max_length=32, unique=True)
+    access_token = models.CharField(max_length=256)
+    expires_at = models.DateTimeField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class WebhookEvent(models.Model):
+    """已登记的回调事件（event_id 唯一，用于持久去重）。"""
+
+    event_id = models.CharField(max_length=64, unique=True)
+    event = models.CharField(max_length=64)
+    envelope_id = models.CharField(max_length=64)
+    occurred_at = models.DateTimeField()
+    received_at = models.DateTimeField(auto_now_add=True)

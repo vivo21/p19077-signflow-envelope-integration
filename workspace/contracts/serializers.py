@@ -1,4 +1,8 @@
-"""合同对象的 JSON 序列化（v1 字段）。"""
+"""合同对象的 JSON 序列化。"""
+
+
+def _iso(value):
+    return value.isoformat() if value is not None else None
 
 
 def contract_to_dict(contract):
@@ -14,6 +18,11 @@ def contract_to_dict(contract):
         "document_name": contract.document_name,
         "document_sha256": contract.document_sha256,
         "document_size": contract.document_size,
+        "envelope_id": contract.envelope_id,
+        "submitted_at": _iso(contract.submitted_at),
+        "signed_at": _iso(contract.signed_at),
+        "declined_at": _iso(contract.declined_at),
+        "voided_at": _iso(contract.voided_at),
         "signers": [
             {
                 "id": s.id,
