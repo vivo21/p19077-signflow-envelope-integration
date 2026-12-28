@@ -1,0 +1,6 @@
+pytest==9.2.0
+pytest-django==4.11.1
+Django==5.1.15
+psycopg[binary]==3.3.11
+tzdata==2026.6
+waitress==3.0.2

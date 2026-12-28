@@ -152,10 +152,12 @@ def _call(method, path, body=None, headers=None):
             if attempt >= 3:
                 raise SealUnavailable("rate limited")
             raw_after = reply.headers.get("retry-after")
-            try:
-                wait = max(0.0, float(raw_after))
-            except (TypeError, ValueError):
-                wait = 0.5
+            # TASK C2：Retry-After 只认整数秒；缺失或非整数（如 "9.5"）一律回落 0.5 秒。
+            wait = 0.5
+            if isinstance(raw_after, str):
+                text = raw_after.strip()
+                if text.isdigit():
+                    wait = float(int(text))
             time.sleep(wait)
             continue
         if reply.status in RETRY_STATUSES:

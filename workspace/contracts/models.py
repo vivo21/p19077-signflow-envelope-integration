@@ -86,7 +86,8 @@ class CallbackReceipt(models.Model):
     """已落库的回调回执（event_id 唯一）。"""
 
     event_id = models.CharField(max_length=64, unique=True)
-    event = models.CharField(max_length=64)
+    # TASK C3 只要求 event 是字符串（任意长度）；未知事件也要登记，故用 TextField。
+    event = models.TextField()
     envelope_id = models.CharField(max_length=64)
     occurred_at = models.DateTimeField()
     received_at = models.DateTimeField(auto_now_add=True)
