@@ -42,4 +42,4 @@
 
 - 交付仓库提交历史（`git log --all`）包含：基线提交、verifier 提交、参考解/替代实现/规避实现提交、文档与证据提交。
 - `MANIFEST.sha256` 列出交付签发提交内所有受版本控制文件的 SHA-256（清单自身除外），可用 `scripts/verify_manifest.py` 逐项复核。
-- `evidence/` 保存本机实测的原始输出（verifier 七分支、自带测试、克隆复验、补丁应用、版本信息）。
+- `evidence/` 保存本机实测的原始输出（verifier **九分支**：main、solution-ref、alt-ref、evade-1..6；另有九分支自带测试、克隆复验、八个补丁应用、版本信息，共 56 例 verifier 输出 `evidence/verifier-*.txt` 9 份、`evidence/clone-verifier-*.txt` 9 份、`evidence/own-tests-*.txt` 9 份、`evidence/clone-own-tests-*.txt` 9 份）。
