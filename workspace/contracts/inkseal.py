@@ -168,11 +168,13 @@ def _business_once(method, path, body, headers, cfg, expect_binary):
             if attempts >= MAX_ATTEMPTS:
                 raise ProviderUnavailable("rate limited: retries exhausted")
             retry_after = response.headers.get("retry-after")
-            try:
-                delay = float(retry_after)
-            except (TypeError, ValueError):
-                delay = 0.5
-            time.sleep(max(0.0, delay))
+            # TASK C2：Retry-After 只认整数秒；缺失或非整数（如 "9.5"）一律回落 0.5 秒。
+            delay = 0.5
+            if isinstance(retry_after, str):
+                text = retry_after.strip()
+                if text.isdigit():
+                    delay = float(int(text))
+            time.sleep(delay)
             continue
         if response.status in RETRYABLE_STATUS:
             if attempts >= MAX_ATTEMPTS:

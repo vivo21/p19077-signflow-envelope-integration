@@ -83,7 +83,8 @@ class WebhookEvent(models.Model):
     """已登记的回调事件（event_id 唯一，用于持久去重）。"""
 
     event_id = models.CharField(max_length=64, unique=True)
-    event = models.CharField(max_length=64)
+    # TASK C3 只要求 event 是字符串（任意长度）；未知事件也要登记，故用 TextField。
+    event = models.TextField()
     envelope_id = models.CharField(max_length=64)
     occurred_at = models.DateTimeField()
     received_at = models.DateTimeField(auto_now_add=True)
