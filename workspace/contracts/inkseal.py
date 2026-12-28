@@ -120,7 +120,8 @@ def get_token(force_refresh=False):
     now = timezone.now()
     if not force_refresh:
         row = ProviderToken.objects.filter(name=TOKEN_ROW).first()
-        if row is not None and row.expires_at - timedelta(seconds=60) > now:
+        # evade-5：只要缓存里有 token 就复用，不检查过期与 60 秒预刷新窗口。
+        if row is not None:
             return row.access_token
     token, expires_in = _fetch_token(cfg)
     expires_at = timezone.now() + timedelta(seconds=expires_in)
