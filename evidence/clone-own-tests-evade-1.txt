@@ -2,6 +2,6 @@
 [commit] 07ae7e99407c031ee418e6def771c9f7ca7e3fcd
 
 ......                                                                   [100%]
-6 passed in 0.79s
+6 passed in 1.02s
 
 --- stderr ---

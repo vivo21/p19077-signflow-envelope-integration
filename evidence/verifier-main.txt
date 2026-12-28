@@ -1,6 +1,6 @@
 [branch] main
-[commit] 9a5e4fa0c116afb7c3e80f492d66d225f93fb924
-[utc] 2026-12-28T18:29:30.019230+00:00
+[commit] 74afe32a59d05d5e4bc36bade232412bf6afd7cc
+[utc] 2026-12-28T19:05:33.588430+00:00
 [python] D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe
 [cmd] D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
 
@@ -120,7 +120,7 @@ FAILED test_c5_sync_reconcile.py::test_y17_reconcile_invalid_retry_after_falls_b
 FAILED test_c1_token.py::test_t04_token_cached_across_processes - assert 0 == 1
 FAILED test_c5_sync_reconcile.py::test_y04_reconcile_paginates_all_envelopes
 FAILED test_c5_sync_reconcile.py::test_y15_reconcile_retry_exhaustion_fails_without_updating
-======================== 50 failed, 6 passed in 2.08s =========================
+======================== 50 failed, 6 passed in 2.31s =========================
 candidate: D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\workspace
 test database base name: test_signflow_verify
 

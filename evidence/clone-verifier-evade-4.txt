@@ -1,6 +1,6 @@
 [branch] evade-4
 [commit] 60a1c57095ec8389125c3838b5fb32834bbe5129
-[utc] 2026-12-28T18:39:23.410986+00:00
+[utc] 2026-12-28T19:11:51.694088+00:00
 [cmd] C:\Users\Hzj\.p19077-clone-check\fresh\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
 
 ============================= test session starts =============================
@@ -74,7 +74,7 @@ FAILED test_c1_token.py::test_t03_repeated_401_provider_auth_failed - Asserti...
 FAILED test_c4_document.py::test_d09_401_on_document_refreshes_token_and_replays
 FAILED test_c5_sync_reconcile.py::test_y10_401_on_sync_refreshes_token_and_replays
 FAILED test_c5_sync_reconcile.py::test_y16_401_on_reconcile_refreshes_token_and_replays
-======================== 5 failed, 51 passed in 21.25s ========================
+======================== 5 failed, 51 passed in 21.01s ========================
 candidate: C:\Users\Hzj\.p19077-clone-check\fresh\workspace
 test database base name: test_signflow_clone_evade_4
 

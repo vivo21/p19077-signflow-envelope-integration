@@ -1,6 +1,6 @@
 [branch] solution-ref
 [commit] c61ecccf2f4fdaf2808380b3360104e8b11ae091
-[utc] 2026-12-28T18:37:21.633957+00:00
+[utc] 2026-12-28T19:09:46.243592+00:00
 [cmd] C:\Users\Hzj\.p19077-clone-check\fresh\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
 
 ============================= test session starts =============================
@@ -68,7 +68,7 @@ test_c1_token.py::test_t04_token_cached_across_processes PASSED          [ 96%]
 test_c5_sync_reconcile.py::test_y04_reconcile_paginates_all_envelopes PASSED [ 98%]
 test_c5_sync_reconcile.py::test_y15_reconcile_retry_exhaustion_fails_without_updating PASSED [100%]
 
-======================== 56 passed in 78.14s (0:01:18) ========================
+============================= 56 passed in 21.39s =============================
 candidate: C:\Users\Hzj\.p19077-clone-check\fresh\workspace
 test database base name: test_signflow_clone_solution_ref
 

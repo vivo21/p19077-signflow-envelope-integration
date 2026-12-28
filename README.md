@@ -1,6 +1,6 @@
 # p19077 · SignFlow 签约台 ·「Django + Postgres · 接口联调」困难题包
 
-> ClawHunt 问题 19077（任务 p19077）交付物。**状态：第 1 轮独立审查（fail）的 D1–D5 已修复并重跑；已冻结，等待第 2 轮独立审查；未推交付仓库 main、未向平台提交 solution。**
+> ClawHunt 问题 19077（任务 p19077）交付物。**状态：第 1 轮独立审查（fail）的 D1–D5 已修复；第 2 轮独立审查仅指出 `SOURCES.md` 分支数自述错误（旧表述少列 2 个规避分支）与九分支证据不一致（low），已改为九分支并全量重跑证据、克隆与补丁复验；已冻结，等待第 3 轮独立审查；未推交付仓库 main、未向平台提交 solution。**
 > 交付签发 commit 以任务交接文件 `delivery.json` 的 `commit_sha` 为准（`main` 待最终发布 Agent 推送；审查分支见 `delivery.json`）。
 
 ## 这是什么
@@ -32,6 +32,12 @@
 | D3（medium）两套实现对合法长 `event` 返回 500（varchar(64)） | solution-ref 的 `WebhookEvent.event`、alt-ref 的 `CallbackReceipt.event` 均改为 `TextField` 并各加 migration 0003；新增 w10（79 字符未知事件 → 200/登记/去重/`changed:false`，随后 signed 正常） | solution-ref/alt 56/56；`verifier-evade-*` 不影响该项 |
 | D4（low）非法小数 Retry-After 被 float 解析 | 两套实现改为严格整数解析（去空白后仅 `isdigit`），缺失/非法统一 0.5 秒；新增 s07（"9.5"）、s08（缺失）、d10（缺失）、y11（"9.5"）、y17（"9.5"）时序断言（0.4s ≤ gap < 3.0s） | solution-ref/alt 56/56；evade-2/6 亦被时序/重试用例覆盖 |
 | D5（low）EVIDENCE 对 alt-ref 客户端自述错误 | `EVIDENCE.md` 更正为「urllib.request 实现（`seal_client.py`）」 | 本文件与 `SELF-CHECK.md` 同步更正 |
+
+## 第 2 轮独立审查缺陷处置（low）
+
+| 缺陷 | 处置 | 验证 |
+|---|---|---|
+| `SOURCES.md:45` 仍把 verifier 证据写成旧分支数（少列 2 个规避分支），与实有九分支证据（9 份 `verifier-*.txt` + 9 份 `clone-verifier-*.txt`）不符，违反 R3 | 改为九分支准确表述（main、solution-ref、alt-ref、evade-1..6；9 份 verifier / 9 份 clone-verifier / 9 份 own-tests / 9 份 clone-own-tests 输出，56 例）；全仓搜索旧分支数表述关键词（原文含「七」+分支、「7 个」+分支等变体）0 命中；重生成 MANIFEST、重签 commit | P4/P5 重跑九分支证据、全新克隆与八补丁（§判分结果与 `evidence/`）；本轮无代码/verifier 改动 |
 
 ## 分支一览（本地仓库；实现分支均以 `main` 的 verifier 提交 `0070a30` 为 merge-base）
 

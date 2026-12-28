@@ -2,7 +2,7 @@
 
 任务：ClawHunt 问题 19077「[客户代发] B5 接口联调·Django + Postgres·困难·#10064（平台托管 $105）」；工作台任务 p19077；触发事件 65967；
 中标 9975 分；平台交付截止 2026-12-31T12:26:49Z；`hand_in_window_hours=72`；`max_rework_rounds=3`；`delivery_channel=platform_only`；`repo_visibility=public`。
-本轮：第 1 轮独立审查（fail）的 D1–D5 已逐条修复并重跑全部测试、证据与克隆/补丁复验。结论：**完成自查并冻结；未推交付仓库 main、未向平台提交 solution；等待第 2 轮独立审查与最终发布；无阻塞。**
+本轮：第 1 轮独立审查（fail）的 D1–D5 已修复；第 2 轮独立审查仅剩 `SOURCES.md` 分支数自述（旧分支数应为九分支）一项 low 缺陷，已更正并全量重跑测试、证据与克隆/补丁复验。结论：**完成自查并冻结；未推交付仓库 main、未向平台提交 solution；等待第 3 轮独立审查与最终发布；无阻塞。**
 
 ## 1. 工单交付物逐项对照
 
@@ -27,6 +27,7 @@
 - **D3（medium）合法长 `event` 字符串 500** → solution-ref `WebhookEvent.event`、alt-ref `CallbackReceipt.event` 改为 `TextField` 并各新增 `migrations/0003_*.py`；新增 `w10`（79 字符未知事件 → 200、`changed:false`、按 event_id 去重、随后 signed 正常）。证据：两套实现 56/56（含 d05…w10）。
 - **D4（low）非法小数 Retry-After 被 float 解析** → 两套实现改为严格整数解析（去空白后仅 `isdigit()` 才按整数秒等待；缺失/非法/负数一律 0.5 秒）；新增 `s07`（"9.5"）、`s08`（缺头）、`d10`（缺头）、`y11`（"9.5"）、`y17`（"9.5"）时序断言（0.4s ≤ gap < 3.0s；错误地 float("9.5") 会等约 9.5s 远超上界）。证据：两套实现 56/56。
 - **D5（low）EVIDENCE 对 alt-ref 客户端自述错误** → `EVIDENCE.md` 更正为「独立 `seal_client.py`，基于 `urllib.request.urlopen`」；README、SELF-CHECK、交接 selfcheck 同步。未再称 `http.client`。
+- **第 2 轮独立审查（low）`SOURCES.md` 分支数表述** → `SOURCES.md` §4 改为九分支（main、solution-ref、alt-ref、evade-1..6；9 份 verifier / 9 份 clone-verifier / 9 份 own-tests / 9 份 clone-own-tests 输出，56 例）；全仓旧分支数表述关键词（原文含「七」+分支、「7 个」+分支等变体）0 命中；重生成 MANIFEST 并全量重跑证据、克隆与八补丁。证据：本轮 `evidence/`、`evidence/clone-check.txt`、`evidence/patch-apply.txt`。
 
 ## 3. §4.1 内容与规格
 

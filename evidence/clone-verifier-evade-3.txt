@@ -1,6 +1,6 @@
 [branch] evade-3
 [commit] 97051c307564ff49368b36d9e94f938ad338e4b5
-[utc] 2026-12-28T18:38:58.144159+00:00
+[utc] 2026-12-28T19:11:26.911312+00:00
 [cmd] C:\Users\Hzj\.p19077-clone-check\fresh\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
 
 ============================= test session starts =============================
@@ -71,7 +71,7 @@ test_c5_sync_reconcile.py::test_y15_reconcile_retry_exhaustion_fails_without_upd
 =========================== short test summary info ===========================
 FAILED test_c3_webhook.py::test_w06_out_of_order_older_event_ignored - Assert...
 FAILED test_c3_webhook.py::test_w07_terminal_states_do_not_regress - assert T...
-======================== 2 failed, 54 passed in 19.90s ========================
+======================== 2 failed, 54 passed in 20.11s ========================
 candidate: C:\Users\Hzj\.p19077-clone-check\fresh\workspace
 test database base name: test_signflow_clone_evade_3
 

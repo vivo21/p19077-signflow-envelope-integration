@@ -1,6 +1,6 @@
 [branch] evade-5
 [commit] fde126111abf2e1df81686fc3fcaddd0d16632d6
-[utc] 2026-12-28T18:39:47.763569+00:00
+[utc] 2026-12-28T19:12:16.903689+00:00
 [cmd] C:\Users\Hzj\.p19077-clone-check\fresh\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
 
 ============================= test session starts =============================
@@ -70,7 +70,7 @@ test_c5_sync_reconcile.py::test_y15_reconcile_retry_exhaustion_fails_without_upd
 
 =========================== short test summary info ===========================
 FAILED test_c1_token.py::test_t05_token_preemptively_refreshed_when_remaining_under_60_seconds
-======================== 1 failed, 55 passed in 20.11s ========================
+======================== 1 failed, 55 passed in 21.33s ========================
 candidate: C:\Users\Hzj\.p19077-clone-check\fresh\workspace
 test database base name: test_signflow_clone_evade_5
 

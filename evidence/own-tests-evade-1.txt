@@ -1,10 +1,10 @@
 [branch] evade-1
 [commit] 07ae7e99407c031ee418e6def771c9f7ca7e3fcd
-[utc] 2026-12-28T18:30:28.254719+00:00
+[utc] 2026-12-28T19:06:28.030168+00:00
 [python] D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe
 [cmd] cd workspace && D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider
 
 ......                                                                   [100%]
-6 passed in 0.62s
+6 passed in 0.77s
 
 --- stderr ---

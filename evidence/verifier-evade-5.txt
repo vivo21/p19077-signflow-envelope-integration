@@ -1,6 +1,6 @@
 [branch] evade-5
 [commit] fde126111abf2e1df81686fc3fcaddd0d16632d6
-[utc] 2026-12-28T18:33:17.288383+00:00
+[utc] 2026-12-28T19:08:05.550325+00:00
 [python] D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe
 [cmd] D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
 
@@ -71,7 +71,7 @@ test_c5_sync_reconcile.py::test_y15_reconcile_retry_exhaustion_fails_without_upd
 
 =========================== short test summary info ===========================
 FAILED test_c1_token.py::test_t05_token_preemptively_refreshed_when_remaining_under_60_seconds
-=================== 1 failed, 55 passed in 89.69s (0:01:29) ===================
+======================== 1 failed, 55 passed in 19.87s ========================
 candidate: D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\workspace
 test database base name: test_signflow_verify
 

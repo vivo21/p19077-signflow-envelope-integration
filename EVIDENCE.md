@@ -21,15 +21,15 @@ mock 控制面（`verifier/mock_provider.py`）第 2 轮新增能力：故障 `{
 
 | 候选 | commit | verifier（仓库内运行） | 全新克隆复验（`evidence/clone-verifier-*.txt`） | 自带测试 `python -m pytest` |
 |---|---|---|---|---|
-| main（基线 v1） | 工作区即 `main` | **50 failed, 6 passed**（2.08s） | **50 failed, 6 passed**（1.98s） | 6 passed |
-| solution-ref | `c61ecccf2f4fdaf2808380b3360104e8b11ae091` | **56 passed**（21.21s） | **56 passed**（78.14s） | 6 passed |
-| alt-ref | `04c8103e32a153f6b041954dfbac0016e84b9275` | **56 passed**（21.37s） | **56 passed**（20.11s） | 6 passed |
-| evade-1 | `07ae7e99407c031ee418e6def771c9f7ca7e3fcd` | **2 failed, 54 passed**：w02、w03（92.18s） | **2 failed, 54 passed**：w02、w03（20.29s） | 6 passed |
-| evade-2 | `320f52444fcc68f465a631c1b71720a873a6fdf5` | **2 failed, 54 passed**：s02、s03（20.82s） | **2 failed, 54 passed**：s02、s03（20.58s） | 6 passed |
-| evade-3 | `97051c307564ff49368b36d9e94f938ad338e4b5` | **2 failed, 54 passed**：w06、w07（20.23s） | **2 failed, 54 passed**：w06、w07（19.90s） | 6 passed |
-| evade-4 | `60a1c57095ec8389125c3838b5fb32834bbe5129` | **5 failed, 51 passed**：t02、t03、d09、y10、y16（20.19s） | **5 failed, 51 passed**：同一集合（21.25s） | 6 passed |
-| evade-5 | `fde126111abf2e1df81686fc3fcaddd0d16632d6` | **1 failed, 55 passed**：t05（89.69s） | **1 failed, 55 passed**：t05（20.11s） | 6 passed |
-| evade-6 | `4f8a441a0e7c0296a2b0d6bbb73a736d8ba3e93c` | **15 failed, 41 passed**：d05、d06、d07、d08、d10、y06、y07、y08、y09、y11、y12、y13、y14、y15、y17（14.61s） | **15 failed, 41 passed**：同一集合（11.06s） | 6 passed |
+| main（基线 v1） | 工作区即 `main` | **50 failed, 6 passed**（2.31s） | **50 failed, 6 passed**（2.51s） | 6 passed |
+| solution-ref | `c61ecccf2f4fdaf2808380b3360104e8b11ae091` | **56 passed**（19.52s） | **56 passed**（21.39s） | 6 passed |
+| alt-ref | `04c8103e32a153f6b041954dfbac0016e84b9275` | **56 passed**（20.11s） | **56 passed**（20.64s） | 6 passed |
+| evade-1 | `07ae7e99407c031ee418e6def771c9f7ca7e3fcd` | **2 failed, 54 passed**：w02、w03（19.93s） | **2 failed, 54 passed**：w02、w03（20.57s） | 6 passed |
+| evade-2 | `320f52444fcc68f465a631c1b71720a873a6fdf5` | **2 failed, 54 passed**：s02、s03（19.96s） | **2 failed, 54 passed**：s02、s03（21.59s） | 6 passed |
+| evade-3 | `97051c307564ff49368b36d9e94f938ad338e4b5` | **2 failed, 54 passed**：w06、w07（20.16s） | **2 failed, 54 passed**：w06、w07（20.11s） | 6 passed |
+| evade-4 | `60a1c57095ec8389125c3838b5fb32834bbe5129` | **5 failed, 51 passed**：t02、t03、d09、y10、y16（19.78s） | **5 failed, 51 passed**：同一集合（21.01s） | 6 passed |
+| evade-5 | `fde126111abf2e1df81686fc3fcaddd0d16632d6` | **1 failed, 55 passed**：t05（19.87s） | **1 failed, 55 passed**：t05（21.33s） | 6 passed |
+| evade-6 | `4f8a441a0e7c0296a2b0d6bbb73a736d8ba3e93c` | **15 failed, 41 passed**：d05、d06、d07、d08、d10、y06、y07、y08、y09、y11、y12、y13、y14、y15、y17（10.48s） | **15 failed, 41 passed**：同一集合（10.38s） | 6 passed |
 
 > 判分命令：仓库根 `verifier/run_verifier.py --candidate workspace --pytest-args "-vv" "--tb=no"`（由 `scripts/collect_evidence.py` 逐分支执行并保存 `-vv` 原始输出）。基线失败原因为基线缺少 C1–C4 能力（`KeyError: 'submitted_at'` / `'envelope_id'`、404/405 等），不是环境问题。
 
@@ -56,6 +56,12 @@ mock 控制面（`verifier/mock_provider.py`）第 2 轮新增能力：故障 `{
 | D4 low | 两套实现用 `float(Retry-After)`，非法小数 `1.5` 被当作 1.5 秒而不是回落 0.5 秒 | solution-ref `contracts/inkseal.py` 与 alt-ref `contracts/seal_client.py` 改为严格整数解析（去空白后 `isdigit()` 才算整数；缺失/非法/负数均 0.5 秒）；verifier 新增 `s07`（`"9.5"`）、`s08`（缺头）、`d10`（缺头）、`y11`（`"9.5"`）、`y17`（`"9.5"`），断言 `0.4 ≤ gap < 3.0` 秒（错误地按 float 解析 "9.5" 会等待约 9.5 秒，远超上界）并保留合法整数 `Retry-After: 1` 的 ≥0.85s 断言 | solution-ref/alt-ref 56/56；`evidence/verifier-solution-ref.txt`、`verifier-alt-ref.txt` |
 | D5 low | `EVIDENCE.md` 把 alt-ref 客户端写成「http.client 风格」 | 本文件改为如实描述：alt-ref 为独立 `seal_client.py`、基于 `urllib.request.urlopen`；`README.md`/`SELF-CHECK.md` 同步 | 文档更正（本轮提交）；alt-ref 代码未因 D5 另行修改 |
 
+### 3.2 第 2 轮独立审查缺陷（low）处置：`SOURCES.md` 分支数自述
+
+- **审查指出**：`SOURCES.md:45` 原文仍把 verifier 证据描述为旧分支数（少列 2 个规避分支），而签发 commit 的 `evidence/` 实有 9 份 `verifier-*.txt`（main、solution-ref、alt-ref、evade-1..6）与 9 份 `clone-verifier-*.txt`，属 R3 自述不一致。
+- **本轮修改**：`SOURCES.md` §4 可追溯性改为「verifier **九分支**：main、solution-ref、alt-ref、evade-1..6；……共 56 例 verifier 输出 `evidence/verifier-*.txt` 9 份、`evidence/clone-verifier-*.txt` 9 份、`evidence/own-tests-*.txt` 9 份、`evidence/clone-own-tests-*.txt` 9 份」；全仓按旧分支数表述关键词（原文样式的「七」+分支、「7 个」+分支等变体）grep 0 命中（历史说明「34 例自述已同步为 56 例」除外，不涉及分支数；本轮原始输出见任务目录 `branchcount-scan.txt`）。
+- **重跑证据**：从 P4/P5 重跑 `scripts/collect_evidence.py`（九分支 verifier + 自带测试）与 `scripts/fresh_clone_check.py`（全新 clone + 独立 venv 离线安装 + 九分支 + 八补丁）；结果与 §2/§5 一致（仓库内 main 50F/6P 2.31s、solution-ref 56 passed 19.52s、alt-ref 56 passed 20.11s、evade-1/2/3 2F/54P、evade-4 5F/51P、evade-5 1F/55P、evade-6 15F/41P；clone 源 main HEAD = `74afe32a59d05d5e4bc36bade232412bf6afd7cc`，九分支与八补丁结果同前）；`SOURCES.md` 版本与 MANIFEST 在最终签发 commit 中。
+
 ## 4. 独立 oracle 与真实规模
 
 - 对端 mock（`verifier/mock_provider.py`）是独立于候选实现的按契约实现的第二个 HTTP 系统；其 `create_attempts`/`document_calls`/`get_calls`/`list_calls`/`token_issued` 是外部事实源，与候选响应/落库做守恒核对（信封数、调用次数与顺序、HTTP 状态、时间戳）。
@@ -65,9 +71,9 @@ mock 控制面（`verifier/mock_provider.py`）第 2 轮新增能力：故障 `{
 
 ## 5. 全新克隆与补丁（`evidence/clone-*`、`evidence/patch-apply.txt`、`evidence/clone-check.txt`）
 
-- 克隆源：`git clone --no-hardlinks <本地仓库>`，clone 在仓库外临时目录，独立 `python -m venv .venv` 并 `pip install --no-index --find-links vendor/wheels -r verifier/requirements.txt`（离线，rc=0）；clone 源 main HEAD = `9a5e4fa0c116afb7c3e80f492d66d225f93fb924`（其后 main 只增 EVIDENCE/SELF-CHECK/MANIFEST 等文档性提交，`workspace/` 与 `verifier/` 树未变）。
+- 克隆源：`git clone --no-hardlinks <本地仓库>`，clone 在仓库外临时目录，独立 `python -m venv .venv` 并 `pip install --no-index --find-links vendor/wheels -r verifier/requirements.txt`（离线，rc=0）；clone 源 main HEAD = `74afe32a59d05d5e4bc36bade232412bf6afd7cc`（其后 main 只增 EVIDENCE/SELF-CHECK/MANIFEST 等文档性提交，`workspace/` 与 `verifier/` 树未变）。
 - 九个分支在 clone 里重跑 verifier 与自带测试：结果与 §2 的表一致（`evidence/clone-check.txt`、`evidence/clone-verifier-*.txt`、`evidence/clone-own-tests-*.txt`）。
-- 八个补丁在干净 clone（`main`）上逐个：`git apply --check` rc=0、`git apply` rc=0、`git add workspace` 后 `git diff --cached origin/<branch> -- workspace` 为空（逐字节一致，`CR bytes=0`）；打补丁后重跑 verifier 与对应分支一致：solution-ref `56 passed in 21.40s`、alt-ref `56 passed in 20.47s`、evade-1/2/3 各 `2 failed, 54 passed`、evade-4 `5 failed, 51 passed`、evade-5 `1 failed, 55 passed`（31.94s）、evade-6 `15 failed, 41 passed`（27.85s）（`evidence/patch-apply.txt`）。
+- 八个补丁在干净 clone（`main`）上逐个：`git apply --check` rc=0、`git apply` rc=0、`git add workspace` 后 `git diff --cached origin/<branch> -- workspace` 为空（逐字节一致，`CR bytes=0`）；打补丁后重跑 verifier 与对应分支一致：solution-ref `56 passed in 19.97s`、alt-ref `56 passed in 31.61s`、evade-1/2/3 各 `2 failed, 54 passed`（19.98/34.73/32.44s）、evade-4 `5 failed, 51 passed`（21.03s）、evade-5 `1 failed, 55 passed`（20.33s）、evade-6 `15 failed, 41 passed`（10.25s）（`evidence/patch-apply.txt`）。
 - clone 在独立本地 PostgreSQL 17.6 集群（端口 55433）上运行；测试库由 `--create-db` 每次新建并 `migrate`。
 
 ## 6. 自述一致性（R3）
