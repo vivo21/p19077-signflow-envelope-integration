@@ -281,13 +281,9 @@ def apply_provider_state(contract, payload):
 
 
 def apply_webhook_event(contract, event, occurred_at):
-    """回调状态机：终态不回退、乱序忽略、返回可见字段是否变化。"""
+    """evade-3：不检查终态与 occurred_at 顺序，直接按事件覆盖本地状态。"""
     target = EVENT_TO_STATUS.get(event)
     if target is None:
-        return False
-    if contract.status in TERMINAL:
-        return False
-    if contract.last_event_at is not None and occurred_at < contract.last_event_at:
         return False
     contract.last_event_at = occurred_at
     if target == contract.status:
