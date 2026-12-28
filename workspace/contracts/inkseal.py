@@ -4,6 +4,7 @@ import json
 import os
 import time
 import urllib.error
+import uuid
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
@@ -138,13 +139,17 @@ def _business_once(method, path, body, headers, cfg, expect_binary):
     attempts = 0
     while True:
         attempts += 1
+        attempt_headers = {**(headers or {})}
+        if "Idempotency-Key" in attempt_headers:
+            # evade-2：每次 HTTP 尝试都现造一个新的幂等键，而不是复用合同上持久化的键。
+            attempt_headers["Idempotency-Key"] = uuid.uuid4().hex
         token = get_token()
         try:
             response = _send(
                 method,
                 url,
                 body=body,
-                headers={**(headers or {}), "Authorization": "Bearer " + token},
+                headers={**attempt_headers, "Authorization": "Bearer " + token},
                 timeout=cfg["timeout"],
             )
             if response.status == 401:
@@ -153,7 +158,7 @@ def _business_once(method, path, body, headers, cfg, expect_binary):
                     method,
                     url,
                     body=body,
-                    headers={**(headers or {}), "Authorization": "Bearer " + token},
+                    headers={**attempt_headers, "Authorization": "Bearer " + token},
                     timeout=cfg["timeout"],
                 )
                 if response.status == 401:
