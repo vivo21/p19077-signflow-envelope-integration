@@ -454,7 +454,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._drop()
             status = int(fault.get("status", 404))
             record("fault_%d" % status, status)
-            return self._send_json(status, {"error": "not_found" if status == 404 else "unavailable"})
+            extra = self._retry_after_headers(fault) if status == 429 else None
+            return self._send_json(status, {"error": "not_found" if status == 404 else "unavailable"}, extra)
         with state.lock:
             rec = state.by_id.get(envelope_id)
         if rec is None:
@@ -484,7 +485,8 @@ class Handler(BaseHTTPRequestHandler):
                 code = int(status)
                 record("fault_%d" % code, code)
                 error = {404: "not_found", 409: "document_not_ready"}.get(code, "unavailable")
-                return self._send_json(code, {"error": error})
+                extra = self._retry_after_headers(fault) if code == 429 else None
+                return self._send_json(code, {"error": error}, extra)
             if "checksum" in fault:
                 if rec is None:
                     record("not_found", 404)
