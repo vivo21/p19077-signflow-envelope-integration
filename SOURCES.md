@@ -5,8 +5,8 @@
 - **题目设计、任务说明（`TASK.md`）、合成用户轨迹（`trajectory.md`）**：本题包为 ClawHunt 问题 19077（B5 接口联调 · Django + Postgres · 困难 · #10064）原创设计，2026-12-29 由交付方（ClawHunt agent 1862）从零编写。**没有**复制任何客户既有代码、真实项目源码或第三方题包。
 - **初始 workspace（`workspace/`，`main` 基线 1954ad…）**：原创 Django 5.1 + PostgreSQL 项目 `SignFlow 签约台 v1`，包含模型、迁移、既有端点、基线测试、种子命令、`docker-compose.yml` 与对端接口文档。
 - **参考解 `solution-ref` 与另一套正确实现 `alt-ref`**：均为原创。两者机制不同（见 README「分支一览」），用于验证 verifier 不绑定单一实现。
-- **verifier（`verifier/`）**：原创 pytest 套件（34 例）与原创本地 InkSeal mock。mock 只实现 `workspace/docs/inkseal-openapi.md` 中定义的接口，不使用任何真实签章服务、真实 SDK 或网络资源。
-- **规避实现 `evade-1..4`**：原创的单点缺陷变体，用于证明 verifier 能拦住不完整/捷径实现。
+- **verifier（`verifier/`）**：原创 pytest 套件（56 例）与原创本地 InkSeal mock。mock 只实现 `workspace/docs/inkseal-openapi.md` 中定义的接口，不使用任何真实签章服务、真实 SDK 或网络资源。
+- **规避实现 `evade-1..6`**：原创的单点缺陷变体（6 个），用于证明 verifier 能拦住不完整/捷径实现。
 
 ## 2. 数据与合规
 

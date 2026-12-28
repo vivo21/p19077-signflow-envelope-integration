@@ -89,4 +89,4 @@
 
 ## 最终验收
 
-`workspace/contracts/tests/test_baseline.py` 继续通过；客户侧 `verifier/run_verifier.py` 的 34 个用例覆盖上述所有轮次的最终口径，基线实现不通过、两套正确实现全通过、四类刻意保留单点缺陷的实现各自只在设计目标用例上失败。
+`workspace/contracts/tests/test_baseline.py` 继续通过；客户侧 `verifier/run_verifier.py` 的 56 个用例覆盖上述所有轮次的最终口径（含令牌剩余不足 60 秒预刷新、document/envelope_get/list 的 429/5xx/网络错误重试与耗尽、401 重放、非法/缺失 Retry-After 回落 0.5 秒、任意长度未知 event 名称的登记与去重），基线实现不通过、两套正确实现全通过、六类刻意保留单点缺陷的实现各自只在设计目标用例上失败。

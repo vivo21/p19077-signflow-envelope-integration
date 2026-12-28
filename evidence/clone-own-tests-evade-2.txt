@@ -1,7 +1,7 @@
 [branch] evade-2
-[commit] 91c191686d0d23e968cd4217d020238b5e2f582f
+[commit] 320f52444fcc68f465a631c1b71720a873a6fdf5
 
 ......                                                                   [100%]
-6 passed in 4.56s
+6 passed in 0.64s
 
 --- stderr ---

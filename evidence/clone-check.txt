@@ -1,29 +1,35 @@
-[utc] 2026-12-28T17:53:13.267466+00:00
+[utc] 2026-12-28T18:35:29.217395+00:00
 [clone] rc=0 Cloning into 'C:\Users\Hzj\.p19077-clone-check\fresh'... done.
 [checkout main] rc=0
-[clone main HEAD] 795291ff3cd46172db5fad9f90cc47842825eb5e
+[clone main HEAD] 9a5e4fa0c116afb7c3e80f492d66d225f93fb924
 [venv] rc=0
 [pip offline install] rc=0 
-[clone verifier main        ] rc=1 ======================== 28 failed, 6 passed in 1.86s =========================
-[clone own      main        ] rc=0 6 passed in 0.62s
-[clone verifier solution-ref] rc=0 ============================= 34 passed in 41.45s =============================
-[clone own      solution-ref] rc=0 6 passed in 8.12s
-[clone verifier alt-ref     ] rc=0 ============================= 34 passed in 7.19s ==============================
-[clone own      alt-ref     ] rc=0 6 passed in 0.85s
-[clone verifier evade-1     ] rc=1 ======================== 2 failed, 32 passed in 7.01s =========================
-[clone own      evade-1     ] rc=0 6 passed in 0.55s
-[clone verifier evade-2     ] rc=1 ======================== 2 failed, 32 passed in 47.47s ========================
-[clone own      evade-2     ] rc=0 6 passed in 4.56s
-[clone verifier evade-3     ] rc=1 ======================== 2 failed, 32 passed in 17.41s ========================
-[clone own      evade-3     ] rc=0 6 passed in 0.58s
-[clone verifier evade-4     ] rc=1 ======================== 2 failed, 32 passed in 7.32s =========================
-[clone own      evade-4     ] rc=0 6 passed in 0.68s
-[patch solution-ref] check=0 apply=0 tree_equal=True verifier_rc=0 ============================= 34 passed in 7.45s ==============================
-[patch alt-ref     ] check=0 apply=0 tree_equal=True verifier_rc=0 ============================= 34 passed in 7.74s ==============================
-[patch evade-1     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 2 failed, 32 passed in 6.77s =========================
-[patch evade-2     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 2 failed, 32 passed in 7.31s =========================
-[patch evade-3     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 2 failed, 32 passed in 6.94s =========================
-[patch evade-4     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 2 failed, 32 passed in 7.35s =========================
+[clone verifier main        ] rc=1 ======================== 50 failed, 6 passed in 1.98s =========================
+[clone own      main        ] rc=0 6 passed in 0.58s
+[clone verifier solution-ref] rc=0 ======================== 56 passed in 78.14s (0:01:18) ========================
+[clone own      solution-ref] rc=0 6 passed in 0.70s
+[clone verifier alt-ref     ] rc=0 ============================= 56 passed in 20.11s =============================
+[clone own      alt-ref     ] rc=0 6 passed in 0.82s
+[clone verifier evade-1     ] rc=1 ======================== 2 failed, 54 passed in 20.29s ========================
+[clone own      evade-1     ] rc=0 6 passed in 0.79s
+[clone verifier evade-2     ] rc=1 ======================== 2 failed, 54 passed in 20.58s ========================
+[clone own      evade-2     ] rc=0 6 passed in 0.64s
+[clone verifier evade-3     ] rc=1 ======================== 2 failed, 54 passed in 19.90s ========================
+[clone own      evade-3     ] rc=0 6 passed in 0.77s
+[clone verifier evade-4     ] rc=1 ======================== 5 failed, 51 passed in 21.25s ========================
+[clone own      evade-4     ] rc=0 6 passed in 0.83s
+[clone verifier evade-5     ] rc=1 ======================== 1 failed, 55 passed in 20.11s ========================
+[clone own      evade-5     ] rc=0 6 passed in 0.77s
+[clone verifier evade-6     ] rc=1 ======================= 15 failed, 41 passed in 11.06s ========================
+[clone own      evade-6     ] rc=0 6 passed in 0.61s
+[patch solution-ref] check=0 apply=0 tree_equal=True verifier_rc=0 ============================= 56 passed in 21.40s =============================
+[patch alt-ref     ] check=0 apply=0 tree_equal=True verifier_rc=0 ============================= 56 passed in 20.47s =============================
+[patch evade-1     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 2 failed, 54 passed in 20.43s ========================
+[patch evade-2     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 2 failed, 54 passed in 21.46s ========================
+[patch evade-3     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 2 failed, 54 passed in 21.25s ========================
+[patch evade-4     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 5 failed, 51 passed in 21.04s ========================
+[patch evade-5     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 1 failed, 55 passed in 31.94s ========================
+[patch evade-6     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================= 15 failed, 41 passed in 27.85s ========================
 [versions]
 python 3.13.14 (main, Jun 11 2026, 04:04:46) [MSC v.1944 64 bit (AMD64)]
 django 5.1.15

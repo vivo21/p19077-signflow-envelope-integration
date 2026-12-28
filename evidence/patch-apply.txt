@@ -1,38 +1,50 @@
-[utc] 2026-12-28T17:56:28.887975+00:00
-[clone HEAD] 795291ff3cd46172db5fad9f90cc47842825eb5e
+[utc] 2026-12-28T18:40:04.511615+00:00
+[clone HEAD] 9a5e4fa0c116afb7c3e80f492d66d225f93fb924
 
 == solution/reference.patch -> solution-ref ==
 CR bytes=0  git apply --check rc=0  
 git apply rc=0 
 workspace tree vs origin/solution-ref: diff-empty=True
-patched verifier rc=0  ============================= 34 passed in 7.45s ==============================
+patched verifier rc=0  ============================= 56 passed in 21.40s =============================
 
 == solution/alternative.patch -> alt-ref ==
 CR bytes=0  git apply --check rc=0  
 git apply rc=0 
 workspace tree vs origin/alt-ref: diff-empty=True
-patched verifier rc=0  ============================= 34 passed in 7.74s ==============================
+patched verifier rc=0  ============================= 56 passed in 20.47s =============================
 
 == evasion/evade-1.patch -> evade-1 ==
 CR bytes=0  git apply --check rc=0  
 git apply rc=0 
 workspace tree vs origin/evade-1: diff-empty=True
-patched verifier rc=1  ======================== 2 failed, 32 passed in 6.77s =========================
+patched verifier rc=1  ======================== 2 failed, 54 passed in 20.43s ========================
 
 == evasion/evade-2.patch -> evade-2 ==
 CR bytes=0  git apply --check rc=0  
 git apply rc=0 
 workspace tree vs origin/evade-2: diff-empty=True
-patched verifier rc=1  ======================== 2 failed, 32 passed in 7.31s =========================
+patched verifier rc=1  ======================== 2 failed, 54 passed in 21.46s ========================
 
 == evasion/evade-3.patch -> evade-3 ==
 CR bytes=0  git apply --check rc=0  
 git apply rc=0 
 workspace tree vs origin/evade-3: diff-empty=True
-patched verifier rc=1  ======================== 2 failed, 32 passed in 6.94s =========================
+patched verifier rc=1  ======================== 2 failed, 54 passed in 21.25s ========================
 
 == evasion/evade-4.patch -> evade-4 ==
 CR bytes=0  git apply --check rc=0  
 git apply rc=0 
 workspace tree vs origin/evade-4: diff-empty=True
-patched verifier rc=1  ======================== 2 failed, 32 passed in 7.35s =========================
+patched verifier rc=1  ======================== 5 failed, 51 passed in 21.04s ========================
+
+== evasion/evade-5.patch -> evade-5 ==
+CR bytes=0  git apply --check rc=0  
+git apply rc=0 
+workspace tree vs origin/evade-5: diff-empty=True
+patched verifier rc=1  ======================== 1 failed, 55 passed in 31.94s ========================
+
+== evasion/evade-6.patch -> evade-6 ==
+CR bytes=0  git apply --check rc=0  
+git apply rc=0 
+workspace tree vs origin/evade-6: diff-empty=True
+patched verifier rc=1  ======================= 15 failed, 41 passed in 27.85s ========================

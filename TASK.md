@@ -1,6 +1,6 @@
 # SignFlow 签约台 · 接口联调任务（Django + PostgreSQL · 困难）
 
-> 形态：既有项目内的接口联调　｜　难度：困难　｜　本题包包含：任务说明（本文件）、初始 workspace（`workspace/`，git 分支 `main`）、参考解（分支 `solution-ref` → `solution/reference.patch`）、另一套正确实现（分支 `alt-ref` → `solution/alternative.patch`）、规避实现（分支 `evade-1..4` → `evasion/evade-*.patch`）、独立 verifier（`verifier/`）。
+> 形态：既有项目内的接口联调　｜　难度：困难　｜　本题包包含：任务说明（本文件）、初始 workspace（`workspace/`，git 分支 `main`）、参考解（分支 `solution-ref` → `solution/reference.patch`）、另一套正确实现（分支 `alt-ref` → `solution/alternative.patch`）、规避实现（分支 `evade-1..6` → `evasion/evade-*.patch`）、独立 verifier（`verifier/`）。
 
 ## 1. 你的工作区
 
@@ -130,7 +130,7 @@
 - 校验顺序与结果：
   1. 头部缺失、签名格式非法或签名不匹配 → `401 {"error":"invalid_signature"}`。
   2. 时间戳非整数 → `401 {"error":"invalid_signature"}`；与服务器当前时间相差**超过 300 秒** → `401 {"error":"stale_timestamp"}`。
-  3. 请求体不是 JSON 对象，或缺 `event_id`（字符串，8–64 字符）、`event`（字符串）、`envelope_id`（字符串）、`occurred_at`（带时区 ISO 8601 字符串）→ `400 {"error":"invalid_request"}`。
+  3. 请求体不是 JSON 对象，或缺 `event_id`（字符串，8–64 字符）、`event`（字符串，**长度不限**，可为任意字符串）、`envelope_id`（字符串）、`occurred_at`（带时区 ISO 8601 字符串）→ `400 {"error":"invalid_request"}`。
   4. `envelope_id` 找不到任何合同 → `404 {"error":"unknown_envelope"}`（不登记该事件）。
   5. 该 `event_id` 已处理过（无论载荷是否相同）→ `200 {"ok":true,"duplicate":true,"changed":false}`，不改变任何合同字段。
   6. 否则登记 `event_id`（持久化）并按下面规则应用事件，返回 `200 {"ok":true,"duplicate":false,"changed":<bool>}`。
