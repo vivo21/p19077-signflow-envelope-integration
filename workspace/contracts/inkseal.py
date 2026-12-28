@@ -147,17 +147,9 @@ def _business_once(method, path, body, headers, cfg, expect_binary):
                 headers={**(headers or {}), "Authorization": "Bearer " + token},
                 timeout=cfg["timeout"],
             )
+            # evade-4：401 时直接放弃，不换新 token 也不重放本次请求。
             if response.status == 401:
-                token = get_token(force_refresh=True)
-                response = _send(
-                    method,
-                    url,
-                    body=body,
-                    headers={**(headers or {}), "Authorization": "Bearer " + token},
-                    timeout=cfg["timeout"],
-                )
-                if response.status == 401:
-                    raise ProviderAuthFailed("still unauthorized after refreshing the token")
+                raise ProviderRejected(401, response.body)
         except ProviderUnavailable:
             if attempts >= MAX_ATTEMPTS:
                 raise
