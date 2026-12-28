@@ -43,6 +43,20 @@ def submitted(api, legal, code):
     return body
 
 
+def do_sync(api, legal, contract):
+    return api.post("/api/contracts/%s/sync/" % contract["id"], {}, user=legal)
+
+
+def get_calls_for(admin, envelope_id):
+    return [c for c in admin.stats()["get_calls"] if c["envelope_id"] == envelope_id]
+
+
+def reconcile_line():
+    out = StringIO()
+    call_command("reconcile_envelopes", stdout=out)
+    return summary_line(out.getvalue())
+
+
 def test_y01_sync_pulls_provider_status(api, legal):
     admin = provider_admin()
     contract = submitted(api, legal, "HT-Y01-A")
@@ -185,3 +199,194 @@ def test_y05_reconcile_ignores_drafts_and_unknown_refs(api, legal):
     stats = admin.stats()
     assert len(stats["list_calls"]) >= 1
     assert sum(c["returned"] for c in stats["list_calls"]) == 2
+
+
+# ---------------------------------------------------------------------------
+# D2：envelope_get（sync）与 list（reconcile）的 429 / 5xx / 网络断开 / 重试耗尽 / 401 重放
+# ---------------------------------------------------------------------------
+
+
+def test_y06_sync_retries_each_retryable_5xx(api, legal):
+    admin = provider_admin()
+    contract = submitted(api, legal, "HT-Y06-A")
+    envelope_id = contract["envelope_id"]
+    status, _ = admin.set_status(envelope_id, "signed", iso(now() - timedelta(seconds=5)))
+    assert status == 200
+    for code in (500, 502, 503, 504):
+        admin.faults("envelope_get", [{"status": code}])
+        response = do_sync(api, legal, contract)
+        assert response.status_code == 200, (code, response.content[:300])
+        assert jbody(response)["status"] == "signed"
+    expected = []
+    for code in (500, 502, 503, 504):
+        expected += [("fault_%d" % code, code), ("ok", 200)]
+    calls = get_calls_for(admin, envelope_id)
+    assert [(c["outcome"], c["http_status"]) for c in calls] == expected
+    assert admin.stats()["token_issued"] == 1
+
+
+def test_y07_sync_retries_429_honouring_retry_after(api, legal):
+    admin = provider_admin()
+    contract = submitted(api, legal, "HT-Y07-A")
+    envelope_id = contract["envelope_id"]
+    admin.set_status(envelope_id, "signed", iso(now() - timedelta(seconds=5)))
+    admin.faults("envelope_get", [{"status": 429, "retry_after": 1}])
+    response = do_sync(api, legal, contract)
+    assert response.status_code == 200, response.content[:300]
+    assert jbody(response)["status"] == "signed"
+    calls = get_calls_for(admin, envelope_id)
+    assert [(c["outcome"], c["http_status"]) for c in calls] == [("fault_429", 429), ("ok", 200)]
+    gap = calls[1]["ts"] - calls[0]["ts"]
+    assert gap >= 0.85, "Retry-After: 1 must be honoured, got gap %.3fs" % gap
+
+
+def test_y08_sync_retries_after_connection_drop(api, legal):
+    admin = provider_admin()
+    contract = submitted(api, legal, "HT-Y08-A")
+    envelope_id = contract["envelope_id"]
+    admin.set_status(envelope_id, "signed", iso(now() - timedelta(seconds=5)))
+    admin.faults("envelope_get", [{"drop": True}])
+    response = do_sync(api, legal, contract)
+    assert response.status_code == 200, response.content[:300]
+    assert jbody(response)["status"] == "signed"
+    calls = get_calls_for(admin, envelope_id)
+    assert [(c["outcome"], c["http_status"]) for c in calls] == [("fault_drop", 0), ("ok", 200)]
+
+
+def test_y09_sync_retry_exhaustion_502_then_recover(api, legal):
+    admin = provider_admin()
+    contract = submitted(api, legal, "HT-Y09-A")
+    envelope_id = contract["envelope_id"]
+    admin.set_status(envelope_id, "signed", iso(now() - timedelta(seconds=5)))
+    admin.faults("envelope_get", [{"status": 503}] * 3)
+    bad = do_sync(api, legal, contract)
+    assert bad.status_code == 502, bad.content[:300]
+    assert jbody(bad) == {"error": "provider_unavailable"}
+    calls = get_calls_for(admin, envelope_id)
+    assert [(c["outcome"], c["http_status"]) for c in calls] == [("fault_503", 503)] * 3
+    assert refresh(api, legal, contract["id"])["status"] == "sent"
+
+    good = do_sync(api, legal, contract)
+    assert good.status_code == 200, good.content[:300]
+    assert jbody(good)["status"] == "signed"
+    calls = get_calls_for(admin, envelope_id)
+    assert [c["outcome"] for c in calls] == ["fault_503", "fault_503", "fault_503", "ok"]
+
+
+def test_y10_401_on_sync_refreshes_token_and_replays(api, legal):
+    admin = provider_admin()
+    contract = submitted(api, legal, "HT-Y10-A")
+    envelope_id = contract["envelope_id"]
+    admin.set_status(envelope_id, "signed", iso(now() - timedelta(seconds=5)))
+    assert admin.stats()["token_issued"] == 1
+    admin.faults("envelope_get", [{"status": 401}])
+    response = do_sync(api, legal, contract)
+    assert response.status_code == 200, response.content[:300]
+    assert jbody(response)["status"] == "signed"
+    calls = get_calls_for(admin, envelope_id)
+    assert [(c["outcome"], c["http_status"]) for c in calls] == [("fault_401", 401), ("ok", 200)]
+    assert admin.stats()["token_issued"] == 2
+
+
+def test_y11_invalid_retry_after_falls_back_to_half_second(api, legal):
+    admin = provider_admin()
+    contract = submitted(api, legal, "HT-Y11-A")
+    envelope_id = contract["envelope_id"]
+    admin.set_status(envelope_id, "signed", iso(now() - timedelta(seconds=5)))
+    admin.faults("envelope_get", [{"status": 429, "retry_after": "9.5"}])
+    response = do_sync(api, legal, contract)
+    assert response.status_code == 200, response.content[:300]
+    calls = get_calls_for(admin, envelope_id)
+    assert [(c["outcome"], c["http_status"]) for c in calls] == [("fault_429", 429), ("ok", 200)]
+    gap = calls[1]["ts"] - calls[0]["ts"]
+    assert 0.4 <= gap < 3.0, "invalid Retry-After must fall back to 0.5s, got gap %.3fs" % gap
+
+
+def test_y12_reconcile_retries_each_retryable_5xx(api, legal):
+    admin = provider_admin()
+    contract = submitted(api, legal, "HT-Y12-A")
+    admin.set_status(contract["envelope_id"], "signed", iso(now() - timedelta(seconds=5)))
+    for index, code in enumerate((500, 502, 503, 504)):
+        admin.faults("list", [{"status": code}])
+        line = reconcile_line()
+        # 第一次把 sent 改成 signed（1 changed），之后 provider 仍是 signed（0 changed）
+        assert line == "reconciled 1 envelopes, %d changed" % (1 if index == 0 else 0), (code, line)
+    statuses = [c["http_status"] for c in admin.stats()["list_calls"]]
+    assert statuses == [500, 200, 502, 200, 503, 200, 504, 200]
+    assert refresh(api, legal, contract["id"])["status"] == "signed"
+    assert admin.stats()["token_issued"] == 1
+
+
+def test_y13_reconcile_retries_429_honouring_retry_after(api, legal):
+    admin = provider_admin()
+    contract = submitted(api, legal, "HT-Y13-A")
+    admin.set_status(contract["envelope_id"], "signed", iso(now() - timedelta(seconds=5)))
+    admin.faults("list", [{"status": 429, "retry_after": 1}])
+    assert reconcile_line() == "reconciled 1 envelopes, 1 changed"
+    calls = admin.stats()["list_calls"]
+    assert [c["http_status"] for c in calls] == [429, 200]
+    gap = calls[1]["ts"] - calls[0]["ts"]
+    assert gap >= 0.85, "Retry-After: 1 must be honoured, got gap %.3fs" % gap
+    assert refresh(api, legal, contract["id"])["status"] == "signed"
+
+
+def test_y14_reconcile_retries_after_connection_drop(api, legal):
+    admin = provider_admin()
+    contract = submitted(api, legal, "HT-Y14-A")
+    admin.set_status(contract["envelope_id"], "signed", iso(now() - timedelta(seconds=5)))
+    admin.faults("list", [{"drop": True}])
+    assert reconcile_line() == "reconciled 1 envelopes, 1 changed"
+    statuses = [c["http_status"] for c in admin.stats()["list_calls"]]
+    assert statuses == [0, 200]
+    assert refresh(api, legal, contract["id"])["status"] == "signed"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_y15_reconcile_retry_exhaustion_fails_without_updating():
+    admin = provider_admin()
+    user = User.objects.create(name="法务重试", role="legal")
+    api = Api()
+    contract = submitted(api, user, "HT-Y15-A")
+    envelope_id = contract["envelope_id"]
+    admin.set_status(envelope_id, "signed", iso(now() - timedelta(seconds=5)))
+    admin.faults("list", [{"status": 503}, {"status": 503}, {"status": 503}])
+
+    proc = run_manage(["reconcile_envelopes"])
+    assert proc.returncode != 0, (proc.returncode, proc.stdout[-1000:], proc.stderr[-2000:])
+    assert "reconciled " not in proc.stdout, proc.stdout[-1000:]
+    statuses = [c["http_status"] for c in admin.stats()["list_calls"]]
+    assert statuses == [503, 503, 503], "list call must stop after 3 attempts"
+    stored = Contract.objects.get(code="HT-Y15-A")
+    assert stored.status == "sent"
+
+    proc2 = run_manage(["reconcile_envelopes"])
+    assert proc2.returncode == 0, (proc2.stdout[-1000:], proc2.stderr[-2000:])
+    assert summary_line(proc2.stdout) == "reconciled 1 envelopes, 1 changed"
+    stored.refresh_from_db()
+    assert stored.status == "signed"
+    assert admin.stats()["token_issued"] == 1
+
+
+def test_y16_401_on_reconcile_refreshes_token_and_replays(api, legal):
+    admin = provider_admin()
+    contract = submitted(api, legal, "HT-Y16-A")
+    admin.set_status(contract["envelope_id"], "signed", iso(now() - timedelta(seconds=5)))
+    assert admin.stats()["token_issued"] == 1
+    admin.faults("list", [{"status": 401}])
+    assert reconcile_line() == "reconciled 1 envelopes, 1 changed"
+    statuses = [c["http_status"] for c in admin.stats()["list_calls"]]
+    assert statuses == [401, 200]
+    assert admin.stats()["token_issued"] == 2
+    assert refresh(api, legal, contract["id"])["status"] == "signed"
+
+
+def test_y17_reconcile_invalid_retry_after_falls_back_to_half_second(api, legal):
+    admin = provider_admin()
+    contract = submitted(api, legal, "HT-Y17-A")
+    admin.set_status(contract["envelope_id"], "signed", iso(now() - timedelta(seconds=5)))
+    admin.faults("list", [{"status": 429, "retry_after": "9.5"}])
+    assert reconcile_line() == "reconciled 1 envelopes, 1 changed"
+    calls = admin.stats()["list_calls"]
+    assert [c["http_status"] for c in calls] == [429, 200]
+    gap = calls[1]["ts"] - calls[0]["ts"]
+    assert 0.4 <= gap < 3.0, "invalid Retry-After must fall back to 0.5s, got gap %.3fs" % gap

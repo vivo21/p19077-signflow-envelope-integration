@@ -217,6 +217,18 @@ class Handler(BaseHTTPRequestHandler):
             return None
         return header[len("Bearer "):].strip()
 
+    def _drop(self):
+        """模拟网络层断开：不写任何响应，直接关闭连接（客户端会收到 RemoteDisconnected）。"""
+        self.close_connection = True
+        return None
+
+    def _retry_after_headers(self, fault):
+        if "retry_after" in fault:
+            return {"Retry-After": str(fault["retry_after"])}
+        if fault.get("omit_retry_after"):
+            return {}
+        return {"Retry-After": "1"}
+
     # ---------- routing ----------
     def do_GET(self):
         try:
@@ -269,6 +281,7 @@ class Handler(BaseHTTPRequestHandler):
     def _business(self, method, path, query, state):
         token = self._bearer()
         if not token or not state.token_valid(token):
+            now_ts = time.time()
             if method == "POST" and path == "/openapi/v1/envelopes":
                 body = self._read_json()
                 ref = body.get("reference") if isinstance(body, dict) else None
@@ -280,6 +293,33 @@ class Handler(BaseHTTPRequestHandler):
                         "outcome": "unauthorized",
                         "http_status": 401,
                     })
+            elif method == "GET" and path == "/openapi/v1/envelopes":
+                with state.lock:
+                    state.list_calls.append({
+                        "ts": now_ts,
+                        "limit": None,
+                        "cursor": (query.get("cursor") or [None])[0],
+                        "returned": None,
+                        "next_cursor": None,
+                        "http_status": 401,
+                    })
+            elif method == "GET" and path.startswith("/openapi/v1/envelopes/"):
+                rest = path[len("/openapi/v1/envelopes/"):]
+                with state.lock:
+                    if rest.endswith("/document"):
+                        state.document_calls.append({
+                            "ts": now_ts,
+                            "envelope_id": rest[: -len("/document")],
+                            "outcome": "unauthorized",
+                            "http_status": 401,
+                        })
+                    elif "/" not in rest:
+                        state.get_calls.append({
+                            "ts": now_ts,
+                            "envelope_id": rest,
+                            "outcome": "unauthorized",
+                            "http_status": 401,
+                        })
             return self._send_json(401, {"error": "invalid_token"})
 
         if method == "POST" and path == "/openapi/v1/envelopes":
@@ -324,10 +364,13 @@ class Handler(BaseHTTPRequestHandler):
         with state.lock:
             fault = state.faults["create"].pop(0) if state.faults["create"] else None
         if fault is not None:
+            if fault.get("drop"):
+                record("fault_drop", 0)
+                return self._drop()
             status = int(fault.get("status", 503))
             if status == 429:
                 record("fault_429", 429)
-                return self._send_json(429, {"error": "rate_limited"}, {"Retry-After": int(fault.get("retry_after", 1))})
+                return self._send_json(429, {"error": "rate_limited"}, self._retry_after_headers(fault))
             if status in (500, 502, 503, 504, 422, 409, 400):
                 if status == 504 and fault.get("commit"):
                     # 先真正创建（或幂等命中），再假装网关超时丢响应
@@ -406,6 +449,9 @@ class Handler(BaseHTTPRequestHandler):
         with state.lock:
             fault = state.faults["envelope_get"].pop(0) if state.faults["envelope_get"] else None
         if fault is not None:
+            if fault.get("drop"):
+                record("fault_drop", 0)
+                return self._drop()
             status = int(fault.get("status", 404))
             record("fault_%d" % status, status)
             return self._send_json(status, {"error": "not_found" if status == 404 else "unavailable"})
@@ -430,6 +476,9 @@ class Handler(BaseHTTPRequestHandler):
             fault = state.faults["document"].pop(0) if state.faults["document"] else None
             rec = state.by_id.get(envelope_id)
         if fault is not None:
+            if fault.get("drop"):
+                record("fault_drop", 0)
+                return self._drop()
             status = fault.get("status")
             if status is not None:
                 code = int(status)
@@ -490,9 +539,12 @@ class Handler(BaseHTTPRequestHandler):
             fault = state.faults["list"].pop(0) if state.faults["list"] else None
             recs = list(state.envelopes)
         if fault is not None:
+            if fault.get("drop"):
+                record(0)
+                return self._drop()
             status = int(fault.get("status", 503))
             record(status)
-            extra = {"Retry-After": int(fault.get("retry_after", 1))} if status == 429 else None
+            extra = self._retry_after_headers(fault) if status == 429 else None
             return self._send_json(status, {"error": "unavailable"}, extra)
         page = recs[offset:offset + limit]
         items = [state.envelope_json(r) for r in page]

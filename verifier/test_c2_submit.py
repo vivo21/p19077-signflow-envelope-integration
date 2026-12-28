@@ -1,6 +1,7 @@
 """C2：发起签署（负载映射、幂等键、丢响应重试、重试上限、429 Retry-After、4xx 不重试）。"""
 import base64
 import hashlib
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -168,3 +169,35 @@ def test_s06_provider_4xx_not_retried(api, legal):
     retry = submit_contract(api, legal, c["id"])
     assert retry.status_code == 200, retry.content[:400]
     assert [e["reference"] for e in admin.envelopes()].count("HT-S06-V") == 1
+
+
+def test_s07_invalid_retry_after_falls_back_to_half_second(api, legal):
+    """D4：Retry-After 必须是整数秒；"9.5" 属非法值，必须按 0.5 秒等待（而不是 float 解析成 9.5 秒）。"""
+    admin = provider_admin()
+    admin.faults("create", [{"status": 429, "retry_after": "9.5"}])
+    c = make_contract(api, legal, "HT-S07-A")
+    started = time.time()
+    response = submit_contract(api, legal, c["id"])
+    elapsed = time.time() - started
+    assert response.status_code == 200, response.content[:400]
+    assert jbody(response)["status"] == "sent"
+    attempts = attempts_for(admin, "HT-S07-A")
+    assert [a["outcome"] for a in attempts] == ["fault_429", "created"]
+    gap = attempts[1]["ts"] - attempts[0]["ts"]
+    assert 0.4 <= gap < 3.0, "invalid Retry-After must fall back to 0.5s, got gap %.3fs" % gap
+    assert elapsed < 6.0, "invalid Retry-After must not be parsed as float 9.5, elapsed %.3fs" % elapsed
+
+
+def test_s08_missing_retry_after_falls_back_to_half_second(api, legal):
+    admin = provider_admin()
+    admin.faults("create", [{"status": 429, "omit_retry_after": True}])
+    c = make_contract(api, legal, "HT-S08-A")
+    started = time.time()
+    response = submit_contract(api, legal, c["id"])
+    elapsed = time.time() - started
+    assert response.status_code == 200, response.content[:400]
+    attempts = attempts_for(admin, "HT-S08-A")
+    assert [a["outcome"] for a in attempts] == ["fault_429", "created"]
+    gap = attempts[1]["ts"] - attempts[0]["ts"]
+    assert 0.4 <= gap < 3.0, "missing Retry-After must fall back to 0.5s, got gap %.3fs" % gap
+    assert elapsed < 6.0

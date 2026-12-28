@@ -214,6 +214,32 @@ def test_w08_unknown_event_type_recorded_but_ignored(api, legal):
     assert refresh(api, legal, contract["id"])["status"] == "signed"
 
 
+def test_w10_long_unknown_event_string_is_accepted_and_recorded(api, legal):
+    """D3：TASK 只要求 event 是任意字符串；79 字符未知事件必须被登记、改状态为 false、且可按 event_id 去重。"""
+    contract = submitted(api, legal, "HT-W10-A")
+    long_event = "envelope." + "x" * 70
+    assert len(long_event) == 79
+    event_id = unique_event_id()
+    occurred = now() - timedelta(seconds=10)
+    body = webhook_body(event_id, long_event, contract["envelope_id"], iso(occurred))
+    response = deliver_webhook(api, body)
+    assert response.status_code == 200, response.content[:400]
+    assert jbody(response) == {"ok": True, "duplicate": False, "changed": False}
+    assert refresh(api, legal, contract["id"])["status"] == "sent"
+
+    duplicate = deliver_webhook(api, body)
+    assert duplicate.status_code == 200, duplicate.content[:400]
+    assert jbody(duplicate) == {"ok": True, "duplicate": True, "changed": False}
+
+    signed = webhook_body(
+        unique_event_id(), "envelope.signed", contract["envelope_id"], iso(now() - timedelta(seconds=1))
+    )
+    response = deliver_webhook(api, signed)
+    assert response.status_code == 200
+    assert jbody(response)["changed"] is True
+    assert refresh(api, legal, contract["id"])["status"] == "signed"
+
+
 def test_w09_invalid_request_body(api, legal):
     contract = submitted(api, legal, "HT-W09-A")
     for raw in (b"not json", b"{}", b"[]"):

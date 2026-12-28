@@ -115,3 +115,28 @@ def test_t04_token_cached_across_processes():
     assert stats["token_issued"] == 1, "a fresh process must reuse the persisted token"
     assert len(stats["list_calls"]) >= 1
     assert stats["list_calls"][-1]["http_status"] == 200
+
+
+def test_t05_token_preemptively_refreshed_when_remaining_under_60_seconds(api, legal):
+    """D1：token_ttl=30 → 剩余有效期始终不足 60 秒，下一次业务调用必须在收到 401 之前就换新 token。"""
+    admin = provider_admin()
+    status, payload = admin.post("/__admin/config", {"token_ttl": 30})
+    assert status == 200, payload
+    a = make_contract(api, legal, "HT-T05-A")
+    b = make_contract(api, legal, "HT-T05-B")
+
+    first = submit_contract(api, legal, a["id"])
+    assert first.status_code == 200, first.content[:300]
+    stats = admin.stats()
+    assert stats["token_issued"] == 1
+    assert [r["outcome"] for r in attempts_for(admin, "HT-T05-A")] == ["created"]
+
+    second = submit_contract(api, legal, b["id"])
+    assert second.status_code == 200, second.content[:400]
+    assert jbody(second)["status"] == "sent"
+    stats = admin.stats()
+    assert stats["token_issued"] == 2, "a token with <60s remaining must be refreshed before use"
+    assert stats["token_requests"] == 2
+    rounds = attempts_for(admin, "HT-T05-B")
+    assert [r["outcome"] for r in rounds] == ["created"], "refresh must happen before any 401, not as a 401 replay"
+    assert [e["reference"] for e in admin.envelopes()].count("HT-T05-B") == 1
