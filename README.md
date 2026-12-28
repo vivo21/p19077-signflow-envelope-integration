@@ -26,12 +26,12 @@
 |---|---|---|
 | `main` | 交付签发 commit（见 `delivery.json` `commit_sha`） | 基线 workspace + 交付文档 + verifier + 补丁 + 证据；待最终发布 |
 | 基线（初始 workspace + verifier） | `0070a30316a710109426e411aff36ef6a2564465` | 全部实现分支的 merge-base；`workspace/` 为 v1 |
-| `solution-ref` | `94fb1dc13602b6826b50820a328da7db222b53fc` | 参考解（+ 生成 migration 的 LF 规范化提交） |
-| `alt-ref` | `a67c80da9e6aa4dfe0c31344a6468354932d00c9` | 第二套正确实现 |
-| `evade-1` | `f8282603f93a7be3a4321113b24a22ffd83f50e0` | 规避 1：回调不验签/时间窗 |
-| `evade-2` | `ba4718232450dd706c411f54d68ec520124cf365` | 规避 2：现造幂等键 |
-| `evade-3` | `1660ac92d7d3b2067436753be014c6e310147ea2` | 规避 3：回调无终态/乱序保护 |
-| `evade-4` | `675e7da921876cae93a55eba2e0dd2ee128b8f4a` | 规避 4：401 不刷新重放 |
+| `solution-ref` | `019bdd00d10edde4fab43017f20bef2647f8dbf3` | 参考解（+ 生成 migration 的 LF 规范化提交） |
+| `alt-ref` | `94627d6e37c33ae2a27aace00bc5e3f9a6945f37` | 第二套正确实现 |
+| `evade-1` | `74fac8c3d8c4f75e0b4798887d55b97afbade8f3` | 规避 1：回调不验签/时间窗 |
+| `evade-2` | `91c191686d0d23e968cd4217d020238b5e2f582f` | 规避 2：现造幂等键 |
+| `evade-3` | `3d6c69a29c2dd14789e3e2d6b4b0d1b13dee031b` | 规避 3：回调无终态/乱序保护 |
+| `evade-4` | `eba859cdfc7ea868e23fd673bea9f64da187dca9` | 规避 4：401 不刷新重放 |
 
 所有 tracked 文本文件均为 LF（`.gitattributes` = `* -text`）。各分支 `verifier/` 与 `main` 逐字节一致。
 

@@ -1,10 +1,10 @@
 [branch] evade-4
-[commit] 675e7da921876cae93a55eba2e0dd2ee128b8f4a
-[utc] 2026-12-28T17:08:38.321378+00:00
+[commit] eba859cdfc7ea868e23fd673bea9f64da187dca9
+[utc] 2026-12-28T17:52:06.101875+00:00
 [python] D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe
 [cmd] cd workspace && D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider
 
 ......                                                                   [100%]
-6 passed in 4.35s
+6 passed in 0.64s
 
 --- stderr ---

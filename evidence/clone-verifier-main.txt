@@ -1,6 +1,6 @@
 [branch] main
-[commit] 0f1a4a16277cc33ec4f0d90b257992fc73342c58
-[utc] 2026-12-28T17:33:04.045877+00:00
+[commit] 795291ff3cd46172db5fad9f90cc47842825eb5e
+[utc] 2026-12-28T17:53:46.709521+00:00
 [cmd] C:\Users\Hzj\.p19077-clone-check\fresh\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
 
 ============================= test session starts =============================
@@ -75,7 +75,7 @@ FAILED test_c5_sync_reconcile.py::test_y03_sync_keeps_terminal_state - KeyErr...
 FAILED test_c5_sync_reconcile.py::test_y05_reconcile_ignores_drafts_and_unknown_refs
 FAILED test_c1_token.py::test_t04_token_cached_across_processes - assert 0 == 1
 FAILED test_c5_sync_reconcile.py::test_y04_reconcile_paginates_all_envelopes
-======================== 28 failed, 6 passed in 2.39s =========================
+======================== 28 failed, 6 passed in 1.86s =========================
 candidate: C:\Users\Hzj\.p19077-clone-check\fresh\workspace
 test database base name: test_signflow_clone_main
 

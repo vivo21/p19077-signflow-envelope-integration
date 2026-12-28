@@ -1,6 +1,6 @@
 [branch] solution-ref
-[commit] 94fb1dc13602b6826b50820a328da7db222b53fc
-[utc] 2026-12-28T17:33:15.540937+00:00
+[commit] 019bdd00d10edde4fab43017f20bef2647f8dbf3
+[utc] 2026-12-28T17:54:31.582022+00:00
 [cmd] C:\Users\Hzj\.p19077-clone-check\fresh\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
 
 ============================= test session starts =============================
@@ -46,7 +46,7 @@ test_regression.py::test_r06_seed_demo_idempotent PASSED                 [ 94%]
 test_c1_token.py::test_t04_token_cached_across_processes PASSED          [ 97%]
 test_c5_sync_reconcile.py::test_y04_reconcile_paginates_all_envelopes PASSED [100%]
 
-============================= 34 passed in 7.38s ==============================
+============================= 34 passed in 41.45s =============================
 candidate: C:\Users\Hzj\.p19077-clone-check\fresh\workspace
 test database base name: test_signflow_clone_solution_ref
 

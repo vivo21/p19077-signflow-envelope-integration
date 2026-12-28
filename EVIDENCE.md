@@ -20,12 +20,12 @@ pytest 9.2.0、pytest-django 4.11.1、tzdata 2026.6、waitress 3.0.2；PostgreSQ
 | 候选 | commit | verifier | 自带测试 `python -m pytest`（`evidence/own-tests-*.txt`） |
 |---|---|---|---|
 | main（基线 v1） | 工作区即 `main` | **28 failed, 6 passed**（仅 r01–r06 过） | 6 passed |
-| solution-ref | `94fb1dc13602b6826b50820a328da7db222b53fc` | **34 passed** | 6 passed |
-| alt-ref | `a67c80da9e6aa4dfe0c31344a6468354932d00c9` | **34 passed** | 6 passed |
-| evade-1 | `f8282603f93a7be3a4321113b24a22ffd83f50e0` | **2 failed, 32 passed**：w02、w03 | 6 passed |
-| evade-2 | `ba4718232450dd706c411f54d68ec520124cf365` | **2 failed, 32 passed**：s02、s03 | 6 passed |
-| evade-3 | `1660ac92d7d3b2067436753be014c6e310147ea2` | **2 failed, 32 passed**：w06、w07 | 6 passed |
-| evade-4 | `675e7da921876cae93a55eba2e0dd2ee128b8f4a` | **2 failed, 32 passed**：t02、t03 | 6 passed |
+| solution-ref | `019bdd00d10edde4fab43017f20bef2647f8dbf3` | **34 passed** | 6 passed |
+| alt-ref | `94627d6e37c33ae2a27aace00bc5e3f9a6945f37` | **34 passed** | 6 passed |
+| evade-1 | `74fac8c3d8c4f75e0b4798887d55b97afbade8f3` | **2 failed, 32 passed**：w02、w03 | 6 passed |
+| evade-2 | `91c191686d0d23e968cd4217d020238b5e2f582f` | **2 failed, 32 passed**：s02、s03 | 6 passed |
+| evade-3 | `3d6c69a29c2dd14789e3e2d6b4b0d1b13dee031b` | **2 failed, 32 passed**：w06、w07 | 6 passed |
+| evade-4 | `eba859cdfc7ea868e23fd673bea9f64da187dca9` | **2 failed, 32 passed**：t02、t03 | 6 passed |
 
 > 判分命令：在仓库根 `verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no`（由 `scripts/collect_evidence.py` 逐分支执行并保存原始输出）。`evidence/verifier-main.txt` 中失败原因为基线缺少 C1–C4 能力（`KeyError: 'submitted_at'` / `'envelope_id'`、404 等），不是环境问题。
 

@@ -1,6 +1,6 @@
 [branch] evade-4
-[commit] 675e7da921876cae93a55eba2e0dd2ee128b8f4a
-[utc] 2026-12-28T17:08:38.321378+00:00
+[commit] eba859cdfc7ea868e23fd673bea9f64da187dca9
+[utc] 2026-12-28T17:52:06.101875+00:00
 [python] D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe
 [cmd] D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
 
@@ -50,7 +50,7 @@ test_c5_sync_reconcile.py::test_y04_reconcile_paginates_all_envelopes PASSED [10
 =========================== short test summary info ===========================
 FAILED test_c1_token.py::test_t02_token_refresh_and_replay_on_401 - Assertion...
 FAILED test_c1_token.py::test_t03_repeated_401_provider_auth_failed - Asserti...
-======================== 2 failed, 32 passed in 13.31s ========================
+======================== 2 failed, 32 passed in 8.70s =========================
 candidate: D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\workspace
 test database base name: test_signflow_verify
 

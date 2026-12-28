@@ -1,6 +1,6 @@
 [branch] evade-2
-[commit] ba4718232450dd706c411f54d68ec520124cf365
-[utc] 2026-12-28T17:33:50.907095+00:00
+[commit] 91c191686d0d23e968cd4217d020238b5e2f582f
+[utc] 2026-12-28T17:55:51.358266+00:00
 [cmd] C:\Users\Hzj\.p19077-clone-check\fresh\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
 
 ============================= test session starts =============================
@@ -49,7 +49,7 @@ test_c5_sync_reconcile.py::test_y04_reconcile_paginates_all_envelopes PASSED [10
 =========================== short test summary info ===========================
 FAILED test_c2_submit.py::test_s02_idempotent_retry_after_lost_response - Ass...
 FAILED test_c2_submit.py::test_s03_retry_exhaustion_and_persisted_key - Asser...
-======================== 2 failed, 32 passed in 7.92s =========================
+======================== 2 failed, 32 passed in 47.47s ========================
 candidate: C:\Users\Hzj\.p19077-clone-check\fresh\workspace
 test database base name: test_signflow_clone_evade_2
 
