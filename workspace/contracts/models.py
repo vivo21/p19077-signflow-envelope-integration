@@ -36,6 +36,12 @@ class Contract(models.Model):
     document_size = models.IntegerField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # 联调展示字段（均可空；其余状态存在独立表里）
+    envelope_id = models.CharField(max_length=64, null=True, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    signed_at = models.DateTimeField(null=True, blank=True)
+    declined_at = models.DateTimeField(null=True, blank=True)
+    voided_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["id"]
@@ -58,3 +64,45 @@ class Signer(models.Model):
 
     def __str__(self):
         return f"{self.order}. {self.name}"
+
+
+class IntegrationKv(models.Model):
+    """联调用的键值缓存（token 以 JSON 存在 value 里）。"""
+
+    key = models.CharField(max_length=64, unique=True)
+    value = models.TextField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class EnvelopeIntent(models.Model):
+    """合同的发起意图：保存稳定的 Idempotency-Key。"""
+
+    contract = models.OneToOneField(Contract, related_name="intent", on_delete=models.CASCADE)
+    key = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class CallbackReceipt(models.Model):
+    """已落库的回调回执（event_id 唯一）。"""
+
+    event_id = models.CharField(max_length=64, unique=True)
+    event = models.CharField(max_length=64)
+    envelope_id = models.CharField(max_length=64)
+    occurred_at = models.DateTimeField()
+    received_at = models.DateTimeField(auto_now_add=True)
+
+
+class EnvelopeProgress(models.Model):
+    """每份合同最近一次被接受回调的 occurred_at。"""
+
+    contract = models.OneToOneField(Contract, related_name="progress", on_delete=models.CASCADE)
+    last_event_at = models.DateTimeField(null=True, blank=True)
+
+
+class SignedArtifact(models.Model):
+    """已下载并校验通过的签署文档。"""
+
+    contract = models.OneToOneField(Contract, related_name="artifact", on_delete=models.CASCADE)
+    data = models.BinaryField()
+    sha256 = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
