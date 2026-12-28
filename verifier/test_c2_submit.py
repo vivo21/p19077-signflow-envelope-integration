@@ -1,7 +1,7 @@
 """C2：发起签署（负载映射、幂等键、丢响应重试、重试上限、429 Retry-After、4xx 不重试）。"""
 import base64
 import hashlib
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -28,10 +28,12 @@ def parse_dt(text):
 def test_s01_payload_mapping(api, legal):
     admin = provider_admin()
     raw = b"%PDF-1.4 verifier mapping document bytes"
+    # 带 +08:00 偏移的到期时间，相对当前时间生成（避免固定日期过期后误判合法实现）
+    due_text = (datetime.now(timezone(timedelta(hours=8))) + timedelta(days=40)).replace(microsecond=0).isoformat()
     payload = contract_payload(
         "HT-S01-A",
         title="负载映射专用合同",
-        due_at="2027-02-03T04:05:06+08:00",
+        due_at=due_text,
         document_name="mapping-file.pdf",
         document_base64=base64.b64encode(raw).decode("ascii"),
         signers=[
@@ -68,8 +70,8 @@ def test_s01_payload_mapping(api, legal):
     assert full["document"]["filename"] == "mapping-file.pdf"
     assert full["document"]["size"] == len(raw)
     assert full["document"]["sha256"] == hashlib.sha256(raw).hexdigest()
-    # expires_at 的瞬时值应等于请求里的 due_at（2027-02-03T04:05:06+08:00）
-    assert parse_dt(full["expires_at"]) == parse_dt("2027-02-03T04:05:06+08:00")
+    # expires_at 的瞬时值应等于请求里的 due_at（+08:00 偏移需归一化为同一瞬时）
+    assert parse_dt(full["expires_at"]) == parse_dt(due_text)
     assert full["signers"] == [
         {"name": "签署人甲", "email": "jia@example.com", "order": 1},
         {"name": "签署人乙", "email": "yi@example.com", "order": 2},
