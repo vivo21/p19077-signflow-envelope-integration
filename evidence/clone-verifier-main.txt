@@ -1,0 +1,82 @@
+[branch] main
+[commit] 0f1a4a16277cc33ec4f0d90b257992fc73342c58
+[utc] 2026-12-28T17:33:04.045877+00:00
+[cmd] C:\Users\Hzj\.p19077-clone-check\fresh\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
+
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Hzj\.p19077-clone-check\fresh\.venv\Scripts\python.exe
+django: version: 5.1.15, settings: config.settings (from env)
+rootdir: C:\Users\Hzj\.p19077-clone-check\fresh\verifier
+configfile: pytest.ini
+plugins: django-4.11.1
+collecting ... collected 34 items
+
+test_c1_token.py::test_t01_submit_uses_provider_and_caches_token FAILED  [  2%]
+test_c1_token.py::test_t02_token_refresh_and_replay_on_401 FAILED        [  5%]
+test_c1_token.py::test_t03_repeated_401_provider_auth_failed FAILED      [  8%]
+test_c2_submit.py::test_s01_payload_mapping FAILED                       [ 11%]
+test_c2_submit.py::test_s02_idempotent_retry_after_lost_response FAILED  [ 14%]
+test_c2_submit.py::test_s03_retry_exhaustion_and_persisted_key FAILED    [ 17%]
+test_c2_submit.py::test_s04_rate_limit_honors_retry_after FAILED         [ 20%]
+test_c2_submit.py::test_s05_no_provider_call_on_invalid_state FAILED     [ 23%]
+test_c2_submit.py::test_s06_provider_4xx_not_retried FAILED              [ 26%]
+test_c3_webhook.py::test_w01_signed_event_updates_status_and_signed_at FAILED [ 29%]
+test_c3_webhook.py::test_w02_bad_or_missing_signature_rejected FAILED    [ 32%]
+test_c3_webhook.py::test_w03_timestamp_window FAILED                     [ 35%]
+test_c3_webhook.py::test_w04_duplicate_event_id_idempotent FAILED        [ 38%]
+test_c3_webhook.py::test_w05_unknown_envelope_not_recorded FAILED        [ 41%]
+test_c3_webhook.py::test_w06_out_of_order_older_event_ignored FAILED     [ 44%]
+test_c3_webhook.py::test_w07_terminal_states_do_not_regress FAILED       [ 47%]
+test_c3_webhook.py::test_w08_unknown_event_type_recorded_but_ignored FAILED [ 50%]
+test_c3_webhook.py::test_w09_invalid_request_body FAILED                 [ 52%]
+test_c4_document.py::test_d01_document_proxied_then_cached FAILED        [ 55%]
+test_c4_document.py::test_d02_document_not_ready FAILED                  [ 58%]
+test_c4_document.py::test_d03_checksum_mismatch_not_cached FAILED        [ 61%]
+test_c4_document.py::test_d04_provider_document_missing_maps_409 FAILED  [ 64%]
+test_c5_sync_reconcile.py::test_y01_sync_pulls_provider_status FAILED    [ 67%]
+test_c5_sync_reconcile.py::test_y02_sync_errors FAILED                   [ 70%]
+test_c5_sync_reconcile.py::test_y03_sync_keeps_terminal_state FAILED     [ 73%]
+test_c5_sync_reconcile.py::test_y05_reconcile_ignores_drafts_and_unknown_refs FAILED [ 76%]
+test_regression.py::test_r01_list_detail_and_shape PASSED                [ 79%]
+test_regression.py::test_r02_create_validation_codes PASSED              [ 82%]
+test_regression.py::test_r03_list_filter_and_invalid_status PASSED       [ 85%]
+test_regression.py::test_r04_delete_rules PASSED                         [ 88%]
+test_regression.py::test_r05_submit_authz_state_and_success PASSED       [ 91%]
+test_regression.py::test_r06_seed_demo_idempotent PASSED                 [ 94%]
+test_c1_token.py::test_t04_token_cached_across_processes FAILED          [ 97%]
+test_c5_sync_reconcile.py::test_y04_reconcile_paginates_all_envelopes FAILED [100%]
+
+=========================== short test summary info ===========================
+FAILED test_c1_token.py::test_t01_submit_uses_provider_and_caches_token - Key...
+FAILED test_c1_token.py::test_t02_token_refresh_and_replay_on_401 - assert 0 ...
+FAILED test_c1_token.py::test_t03_repeated_401_provider_auth_failed - Asserti...
+FAILED test_c2_submit.py::test_s01_payload_mapping - KeyError: 'submitted_at'
+FAILED test_c2_submit.py::test_s02_idempotent_retry_after_lost_response - Ass...
+FAILED test_c2_submit.py::test_s03_retry_exhaustion_and_persisted_key - Asser...
+FAILED test_c2_submit.py::test_s04_rate_limit_honors_retry_after - AssertionE...
+FAILED test_c2_submit.py::test_s05_no_provider_call_on_invalid_state - Assert...
+FAILED test_c2_submit.py::test_s06_provider_4xx_not_retried - AssertionError:...
+FAILED test_c3_webhook.py::test_w01_signed_event_updates_status_and_signed_at
+FAILED test_c3_webhook.py::test_w02_bad_or_missing_signature_rejected - KeyEr...
+FAILED test_c3_webhook.py::test_w03_timestamp_window - KeyError: 'envelope_id'
+FAILED test_c3_webhook.py::test_w04_duplicate_event_id_idempotent - KeyError:...
+FAILED test_c3_webhook.py::test_w05_unknown_envelope_not_recorded - assert No...
+FAILED test_c3_webhook.py::test_w06_out_of_order_older_event_ignored - KeyErr...
+FAILED test_c3_webhook.py::test_w07_terminal_states_do_not_regress - KeyError...
+FAILED test_c3_webhook.py::test_w08_unknown_event_type_recorded_but_ignored
+FAILED test_c3_webhook.py::test_w09_invalid_request_body - KeyError: 'envelop...
+FAILED test_c4_document.py::test_d01_document_proxied_then_cached - KeyError:...
+FAILED test_c4_document.py::test_d02_document_not_ready - KeyError: 'envelope...
+FAILED test_c4_document.py::test_d03_checksum_mismatch_not_cached - KeyError:...
+FAILED test_c4_document.py::test_d04_provider_document_missing_maps_409 - Key...
+FAILED test_c5_sync_reconcile.py::test_y01_sync_pulls_provider_status - KeyEr...
+FAILED test_c5_sync_reconcile.py::test_y02_sync_errors - assert 404 == 409
+FAILED test_c5_sync_reconcile.py::test_y03_sync_keeps_terminal_state - KeyErr...
+FAILED test_c5_sync_reconcile.py::test_y05_reconcile_ignores_drafts_and_unknown_refs
+FAILED test_c1_token.py::test_t04_token_cached_across_processes - assert 0 == 1
+FAILED test_c5_sync_reconcile.py::test_y04_reconcile_paginates_all_envelopes
+======================== 28 failed, 6 passed in 2.39s =========================
+candidate: C:\Users\Hzj\.p19077-clone-check\fresh\workspace
+test database base name: test_signflow_clone_main
+
+--- stderr ---

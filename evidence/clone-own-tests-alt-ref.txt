@@ -1,0 +1,7 @@
+[branch] alt-ref
+[commit] a67c80da9e6aa4dfe0c31344a6468354932d00c9
+
+......                                                                   [100%]
+6 passed in 0.94s
+
+--- stderr ---

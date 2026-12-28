@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CLONE_PARENT = ROOT.parent / "_p19077-clone-check"
+CLONE_PARENT = Path(os.environ.get("SIGNFLOW_CLONE_DIR", r"C:\Users\Hzj\.p19077-clone-check"))
 CLONE = CLONE_PARENT / "fresh"
 EVIDENCE = ROOT / "evidence"
 PYTHON = os.environ.get("SIGNFLOW_PYTHON", r"C:\Users\Hzj\.workbuddy\binaries\python\versions\3.13.12\python.exe")
@@ -28,10 +28,10 @@ PATCHES = [
 ]
 
 ENV_DB = {
-    "SIGNFLOW_DB_USER": "postgres",
-    "SIGNFLOW_DB_PASSWORD": "clawhunt123",
-    "SIGNFLOW_DB_HOST": "127.0.0.1",
-    "SIGNFLOW_DB_PORT": "5433",
+    "SIGNFLOW_DB_USER": os.environ.get("SIGNFLOW_DB_USER", "postgres"),
+    "SIGNFLOW_DB_PASSWORD": os.environ.get("SIGNFLOW_DB_PASSWORD", "clawhunt123"),
+    "SIGNFLOW_DB_HOST": os.environ.get("SIGNFLOW_DB_HOST", "127.0.0.1"),
+    "SIGNFLOW_DB_PORT": os.environ.get("SIGNFLOW_DB_PORT", "5433"),
 }
 
 
@@ -117,13 +117,14 @@ def main():
         run(["git", "add", "workspace"], cwd=CLONE)
         diff = run(["git", "diff", "--cached", "origin/" + branch, "--", "workspace"], cwd=CLONE)
         patch_log.append("workspace tree vs origin/%s: diff-empty=%s" % (branch, diff.stdout.strip() == ""))
-        # 还原并重新应用，跑 verifier（仅对 solution/alt/evade 各一次）
+        # 还原（含清理补丁新增的未跟踪文件）并重新应用，跑 verifier
         run(["git", "reset", "--hard", "origin/main"], cwd=CLONE)
+        run(["git", "clean", "-fd", "workspace"], cwd=CLONE)
         run(["git", "apply", patch_rel], cwd=CLONE)
         env = dict(os.environ)
         env.update(ENV_DB)
         env["SIGNFLOW_VERIFY_DB_NAME"] = "signflow_clone_patch_" + branch.replace("-", "_")
-        proc = run([str(vpy), "verifier/run_verifier.py", "--candidate", "workspace", "--pytest-args", "-tv", "--tb=no"],
+        proc = run([str(vpy), "verifier/run_verifier.py", "--candidate", "workspace", "--pytest-args", "-vv", "--tb=no"],
                    cwd=CLONE, env=env)
         tail = [l for l in proc.stdout.splitlines() if ("passed" in l or "failed" in l) and "==" in l]
         patch_log.append("patched verifier rc=%d  %s" % (proc.returncode, tail[-1].strip() if tail else "?"))
@@ -131,6 +132,7 @@ def main():
             branch, check.returncode, applied.returncode, diff.stdout.strip() == "", proc.returncode,
             tail[-1].strip() if tail else "?"))
         run(["git", "reset", "--hard", "origin/main"], cwd=CLONE)
+        run(["git", "clean", "-fd", "workspace"], cwd=CLONE)
 
     (EVIDENCE / "patch-apply.txt").write_text("\n".join(patch_log) + "\n", encoding="utf-8", newline="\n")
 

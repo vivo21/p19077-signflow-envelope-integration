@@ -1,0 +1,7 @@
+[branch] main
+[commit] 0f1a4a16277cc33ec4f0d90b257992fc73342c58
+
+......                                                                   [100%]
+6 passed in 0.97s
+
+--- stderr ---

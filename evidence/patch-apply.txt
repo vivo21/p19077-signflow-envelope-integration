@@ -1,0 +1,38 @@
+[utc] 2026-12-28T17:34:15.260029+00:00
+[clone HEAD] 0f1a4a16277cc33ec4f0d90b257992fc73342c58
+
+== solution/reference.patch -> solution-ref ==
+CR bytes=0  git apply --check rc=0  
+git apply rc=0 
+workspace tree vs origin/solution-ref: diff-empty=True
+patched verifier rc=0  ============================= 34 passed in 8.09s ==============================
+
+== solution/alternative.patch -> alt-ref ==
+CR bytes=0  git apply --check rc=0  
+git apply rc=0 
+workspace tree vs origin/alt-ref: diff-empty=True
+patched verifier rc=0  ============================= 34 passed in 7.40s ==============================
+
+== evasion/evade-1.patch -> evade-1 ==
+CR bytes=0  git apply --check rc=0  
+git apply rc=0 
+workspace tree vs origin/evade-1: diff-empty=True
+patched verifier rc=1  ======================== 2 failed, 32 passed in 49.02s ========================
+
+== evasion/evade-2.patch -> evade-2 ==
+CR bytes=0  git apply --check rc=0  
+git apply rc=0 
+workspace tree vs origin/evade-2: diff-empty=True
+patched verifier rc=1  ======================== 2 failed, 32 passed in 8.17s =========================
+
+== evasion/evade-3.patch -> evade-3 ==
+CR bytes=0  git apply --check rc=0  
+git apply rc=0 
+workspace tree vs origin/evade-3: diff-empty=True
+patched verifier rc=1  ======================== 2 failed, 32 passed in 7.27s =========================
+
+== evasion/evade-4.patch -> evade-4 ==
+CR bytes=0  git apply --check rc=0  
+git apply rc=0 
+workspace tree vs origin/evade-4: diff-empty=True
+patched verifier rc=1  ======================== 2 failed, 32 passed in 7.58s =========================

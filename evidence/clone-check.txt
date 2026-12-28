@@ -1,0 +1,35 @@
+[utc] 2026-12-28T17:32:12.555678+00:00
+[clone] rc=0 Cloning into 'C:\Users\Hzj\.p19077-clone-check\fresh'... done.
+[checkout main] rc=0
+[clone main HEAD] 0f1a4a16277cc33ec4f0d90b257992fc73342c58
+[venv] rc=0
+[pip offline install] rc=0 
+[clone verifier main        ] rc=1 ======================== 28 failed, 6 passed in 2.39s =========================
+[clone own      main        ] rc=0 6 passed in 0.97s
+[clone verifier solution-ref] rc=0 ============================= 34 passed in 7.38s ==============================
+[clone own      solution-ref] rc=0 6 passed in 0.78s
+[clone verifier alt-ref     ] rc=0 ============================= 34 passed in 7.89s ==============================
+[clone own      alt-ref     ] rc=0 6 passed in 0.94s
+[clone verifier evade-1     ] rc=1 ======================== 2 failed, 32 passed in 7.42s =========================
+[clone own      evade-1     ] rc=0 6 passed in 1.30s
+[clone verifier evade-2     ] rc=1 ======================== 2 failed, 32 passed in 7.92s =========================
+[clone own      evade-2     ] rc=0 6 passed in 0.69s
+[clone verifier evade-3     ] rc=1 ======================== 2 failed, 32 passed in 7.26s =========================
+[clone own      evade-3     ] rc=0 6 passed in 0.73s
+[clone verifier evade-4     ] rc=1 ======================== 2 failed, 32 passed in 7.36s =========================
+[clone own      evade-4     ] rc=0 6 passed in 0.74s
+[patch solution-ref] check=0 apply=0 tree_equal=True verifier_rc=0 ============================= 34 passed in 8.09s ==============================
+[patch alt-ref     ] check=0 apply=0 tree_equal=True verifier_rc=0 ============================= 34 passed in 7.40s ==============================
+[patch evade-1     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 2 failed, 32 passed in 49.02s ========================
+[patch evade-2     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 2 failed, 32 passed in 8.17s =========================
+[patch evade-3     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 2 failed, 32 passed in 7.27s =========================
+[patch evade-4     ] check=0 apply=0 tree_equal=True verifier_rc=1 ======================== 2 failed, 32 passed in 7.58s =========================
+[versions]
+python 3.13.14 (main, Jun 11 2026, 04:04:46) [MSC v.1944 64 bit (AMD64)]
+django 5.1.15
+psycopg 3.3.11
+pytest 9.2.0
+pytest-django 4.11.1
+tzdata 2026.6
+waitress 3.0.2
+platform Windows-11-10.0.26300-SP0

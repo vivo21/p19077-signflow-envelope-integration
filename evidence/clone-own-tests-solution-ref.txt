@@ -1,0 +1,7 @@
+[branch] solution-ref
+[commit] 94fb1dc13602b6826b50820a328da7db222b53fc
+
+......                                                                   [100%]
+6 passed in 0.78s
+
+--- stderr ---
