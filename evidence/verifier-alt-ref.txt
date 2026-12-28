@@ -1,0 +1,54 @@
+[branch] alt-ref
+[commit] a67c80da9e6aa4dfe0c31344a6468354932d00c9
+[utc] 2026-12-28T17:06:10.235717+00:00
+[python] D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe
+[cmd] D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe verifier/run_verifier.py --candidate workspace --pytest-args -vv --tb=no
+
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\.venv\Scripts\python.exe
+django: version: 5.1.15, settings: config.settings (from env)
+rootdir: D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\verifier
+configfile: pytest.ini
+plugins: django-4.11.1
+collecting ... collected 34 items
+
+test_c1_token.py::test_t01_submit_uses_provider_and_caches_token PASSED  [  2%]
+test_c1_token.py::test_t02_token_refresh_and_replay_on_401 PASSED        [  5%]
+test_c1_token.py::test_t03_repeated_401_provider_auth_failed PASSED      [  8%]
+test_c2_submit.py::test_s01_payload_mapping PASSED                       [ 11%]
+test_c2_submit.py::test_s02_idempotent_retry_after_lost_response PASSED  [ 14%]
+test_c2_submit.py::test_s03_retry_exhaustion_and_persisted_key PASSED    [ 17%]
+test_c2_submit.py::test_s04_rate_limit_honors_retry_after PASSED         [ 20%]
+test_c2_submit.py::test_s05_no_provider_call_on_invalid_state PASSED     [ 23%]
+test_c2_submit.py::test_s06_provider_4xx_not_retried PASSED              [ 26%]
+test_c3_webhook.py::test_w01_signed_event_updates_status_and_signed_at PASSED [ 29%]
+test_c3_webhook.py::test_w02_bad_or_missing_signature_rejected PASSED    [ 32%]
+test_c3_webhook.py::test_w03_timestamp_window PASSED                     [ 35%]
+test_c3_webhook.py::test_w04_duplicate_event_id_idempotent PASSED        [ 38%]
+test_c3_webhook.py::test_w05_unknown_envelope_not_recorded PASSED        [ 41%]
+test_c3_webhook.py::test_w06_out_of_order_older_event_ignored PASSED     [ 44%]
+test_c3_webhook.py::test_w07_terminal_states_do_not_regress PASSED       [ 47%]
+test_c3_webhook.py::test_w08_unknown_event_type_recorded_but_ignored PASSED [ 50%]
+test_c3_webhook.py::test_w09_invalid_request_body PASSED                 [ 52%]
+test_c4_document.py::test_d01_document_proxied_then_cached PASSED        [ 55%]
+test_c4_document.py::test_d02_document_not_ready PASSED                  [ 58%]
+test_c4_document.py::test_d03_checksum_mismatch_not_cached PASSED        [ 61%]
+test_c4_document.py::test_d04_provider_document_missing_maps_409 PASSED  [ 64%]
+test_c5_sync_reconcile.py::test_y01_sync_pulls_provider_status PASSED    [ 67%]
+test_c5_sync_reconcile.py::test_y02_sync_errors PASSED                   [ 70%]
+test_c5_sync_reconcile.py::test_y03_sync_keeps_terminal_state PASSED     [ 73%]
+test_c5_sync_reconcile.py::test_y05_reconcile_ignores_drafts_and_unknown_refs PASSED [ 76%]
+test_regression.py::test_r01_list_detail_and_shape PASSED                [ 79%]
+test_regression.py::test_r02_create_validation_codes PASSED              [ 82%]
+test_regression.py::test_r03_list_filter_and_invalid_status PASSED       [ 85%]
+test_regression.py::test_r04_delete_rules PASSED                         [ 88%]
+test_regression.py::test_r05_submit_authz_state_and_success PASSED       [ 91%]
+test_regression.py::test_r06_seed_demo_idempotent PASSED                 [ 94%]
+test_c1_token.py::test_t04_token_cached_across_processes PASSED          [ 97%]
+test_c5_sync_reconcile.py::test_y04_reconcile_paginates_all_envelopes PASSED [100%]
+
+============================= 34 passed in 14.90s =============================
+candidate: D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\workspace
+test database base name: test_signflow_verify
+
+--- stderr ---
