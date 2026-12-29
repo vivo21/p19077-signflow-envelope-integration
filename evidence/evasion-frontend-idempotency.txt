@@ -1,0 +1,8 @@
+$ ./run.sh verify-evasion frontend --pytest-args -q --tb=no
+F.............................                                           [100%]
+=========================== short test summary info ===========================
+FAILED test_application.py::test_app01_same_application_no_is_idempotent - as...
+candidate: C:\Users\Hzj\AppData\Local\Temp\tmp.Tet8gXeAsI\invkit
+platform simulator: http://127.0.0.1:62410
+test database: test_invkit_verify @ 127.0.0.1:5433
+exit=1

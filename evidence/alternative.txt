@@ -1,0 +1,6 @@
+$ ./run.sh verify-alt --pytest-args -q --tb=no
+..............................                                           [100%]
+candidate: C:\Users\Hzj\AppData\Local\Temp\tmp.Pm4gxymzla\invkit
+platform simulator: http://127.0.0.1:62108
+test database: test_invkit_verify @ 127.0.0.1:5433
+exit=0

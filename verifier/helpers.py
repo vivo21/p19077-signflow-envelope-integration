@@ -1,5 +1,3 @@
-"""verifier 公共工具：HTTP 客户端、合同夹具、回调签名、子进程管理命令。"""
-import base64
 import hashlib
 import hmac
 import json
@@ -7,13 +5,14 @@ import os
 import subprocess
 import sys
 import time
-from datetime import datetime, timedelta, timezone
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 
+import requests
 from django.test import Client
 
-from mock_provider import AdminClient
-
-WEBHOOK_SECRET = os.environ.get("SIGNFLOW_INKSEAL_WEBHOOK_SECRET", "whsec_signflow_dev_9f3a")
+WEBHOOK_SECRET = os.environ.get("INVKIT_WEBHOOK_SECRET", "invkit-webhook-secret-local")
 
 
 def iso(dt):
@@ -24,6 +23,10 @@ def now():
     return datetime.now(timezone.utc)
 
 
+def uid(prefix="APP"):
+    return f"{prefix}-{uuid.uuid4().hex[:16].upper()}"
+
+
 def jbody(response):
     try:
         return response.json()
@@ -31,123 +34,134 @@ def jbody(response):
         return None
 
 
-def _uid(user):
-    """夹具里传 User 对象，也允许直接传整数 id。"""
-    if user is None:
-        return None
-    return user.pk if hasattr(user, "pk") else user
-
-
 class Api:
-    """对候选 Django 应用的 HTTP 调用（Django test Client，进程内请求）。"""
-
-    def post(self, path, payload=None, user=None, raw=None, headers=None):
-        hdrs = dict(headers or {})
-        if user is not None:
-            hdrs["X-User-Id"] = str(_uid(user))
-        client = Client()
-        if raw is not None:
-            return client.post(path, data=raw, content_type="application/json", headers=hdrs)
+    def post(self, path, payload=None):
         data = json.dumps(payload if payload is not None else {}, ensure_ascii=False).encode("utf-8")
-        return client.post(path, data=data, content_type="application/json", headers=hdrs)
+        return Client().post(path, data=data, content_type="application/json")
 
-    def get(self, path, user=None, headers=None):
-        hdrs = dict(headers or {})
-        if user is not None:
-            hdrs["X-User-Id"] = str(_uid(user))
-        return Client().get(path, headers=hdrs)
+    def post_raw(self, path, raw, headers=None):
+        return Client().post(path, data=raw, content_type="application/json", headers=headers or {})
 
-    def delete(self, path, user=None):
-        hdrs = {"X-User-Id": str(_uid(user))} if user is not None else {}
-        return Client().delete(path, headers=hdrs)
+    def get(self, path):
+        return Client().get(path)
 
 
-def provider_admin():
-    return AdminClient(os.environ["SIGNFLOW_INKSEAL_URL"])
+class AdminClient:
+    def __init__(self, base_url):
+        self.base_url = base_url.rstrip("/")
+
+    def _post(self, path, payload=None):
+        response = requests.post(self.base_url + path, json=payload or {}, timeout=10)
+        response.raise_for_status()
+        return response.json()
+
+    def reset(self):
+        return self._post("/__admin__/reset")
+
+    def config(self, **kwargs):
+        return self._post("/__admin__/config", kwargs)
+
+    def set_invoice_status(self, application_no, status):
+        return self._post(
+            "/__admin__/set-invoice-status",
+            {"application_no": application_no, "status": status},
+        )
+
+    def state(self):
+        response = requests.get(self.base_url + "/__admin__/state", timeout=10)
+        response.raise_for_status()
+        return response.json()
 
 
-def document_bytes(code):
-    return ("%PDF-1.4\n% SignFlow verifier contract " + code + "\n%%EOF\n").encode("utf-8")
+def sim_admin():
+    return AdminClient(os.environ["INVKIT_PLATFORM_URL"])
 
 
-def contract_payload(code, **overrides):
-    raw = document_bytes(code)
+def apply_payload(taxpayer, application_no=None, amount_cents=100000, **overrides):
     data = {
-        "code": code,
-        "title": "联调测试合同 " + code,
-        "counterparty": "示例相对方",
-        "due_at": iso(now() + timedelta(days=3)),
-        "document_name": code.lower() + ".pdf",
-        "document_base64": base64.b64encode(raw).decode("ascii"),
-        "signers": [
-            {"name": "签署人甲", "email": "jia@example.com", "order": 1},
-            {"name": "签署人乙", "email": "yi@example.com", "order": 2},
-        ],
+        "application_no": application_no or uid(),
+        "taxpayer_no": taxpayer.taxpayer_no if hasattr(taxpayer, "taxpayer_no") else taxpayer,
+        "buyer_title": "联调测试抬头有限公司",
+        "buyer_tax_no": "91310000TEST000001",
+        "amount_cents": amount_cents,
     }
     data.update(overrides)
     return data
 
 
-def make_contract(api, user, code="HT-2027-0001", **overrides):
-    response = api.post("/api/contracts/", contract_payload(code, **overrides), user=user)
-    assert response.status_code == 201, (response.status_code, response.content[:500])
-    return jbody(response)
+def apply_invoice(api, taxpayer, application_no=None, amount_cents=100000, **overrides):
+    response = api.post(
+        "/api/invoices/apply/",
+        apply_payload(taxpayer, application_no=application_no, amount_cents=amount_cents, **overrides),
+    )
+    assert response.status_code == 201, (response.status_code, response.content[:600])
+    return response.json()
 
 
-def submit_contract(api, user, contract_id):
-    return api.post("/api/contracts/%s/submit/" % contract_id, {}, user=user)
+def apply_pending_invoice(api, taxpayer, application_no=None, amount_cents=100000, **overrides):
+    admin = sim_admin()
+    admin.config(create_status="pending")
+    try:
+        return apply_invoice(
+            api, taxpayer, application_no=application_no, amount_cents=amount_cents, **overrides
+        )
+    finally:
+        admin.config(create_status="issued")
 
 
-def refresh(api, user, contract_id):
-    return jbody(api.get("/api/contracts/%s/" % contract_id, user=user))
-
-
-def sign_headers(body, timestamp=None, secret=None, signature=None):
+def sign_headers(body, timestamp=None, nonce=None, secret=None, signature=None):
     secret = WEBHOOK_SECRET if secret is None else secret
     timestamp = int(time.time()) if timestamp is None else int(timestamp)
+    nonce = nonce or ("N" + uuid.uuid4().hex[:20])
     if signature is None:
-        mac = hmac.new(secret.encode("utf-8"), str(timestamp).encode("utf-8") + b"." + body, hashlib.sha256)
-        signature = mac.hexdigest()
+        message = str(timestamp).encode("ascii") + b"." + nonce.encode("ascii") + b"." + body
+        signature = hmac.new(secret.encode("utf-8"), message, hashlib.sha256).hexdigest()
     return {
-        "X-InkSeal-Timestamp": str(timestamp),
-        "X-InkSeal-Signature": signature,
+        "X-InvKit-Timestamp": str(timestamp),
+        "X-InvKit-Nonce": nonce,
+        "X-InvKit-Signature": signature,
     }
 
 
-def webhook_body(event_id, event, envelope_id, occurred_at, **extra):
+def callback_body(
+    invoice,
+    event,
+    event_id=None,
+    amount_cents=None,
+    reversal_no=None,
+    occurred_at=None,
+    **extra
+):
     payload = {
-        "event_id": event_id,
+        "event_id": event_id or ("evt_" + uuid.uuid4().hex[:20]),
         "event": event,
-        "envelope_id": envelope_id,
-        "occurred_at": occurred_at,
+        "application_no": invoice.get("application_no"),
+        "invoice_no": invoice.get("platform_invoice_no") or invoice.get("invoice_no"),
+        "amount_cents": invoice.get("amount_cents") if amount_cents is None else amount_cents,
+        "occurred_at": occurred_at or iso(now()),
     }
+    if reversal_no:
+        payload["reversal_no"] = reversal_no
     payload.update(extra)
-    return json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    return payload
 
 
-def deliver_webhook(api, body, timestamp=None, signature=None, headers=None, secret=None):
-    hdrs = dict(headers) if headers is not None else sign_headers(body, timestamp, secret, signature)
-    return api.post("/api/webhooks/inkseal/", raw=body, headers=hdrs)
+def post_callback(api, invoice, event, body_override=None, headers_override=None, **kwargs):
+    payload = body_override or callback_body(invoice, event, **kwargs)
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    headers = headers_override or sign_headers(body)
+    return api.post_raw("/api/invoices/callback/", body, headers=headers)
 
 
-def unique_event_id(suffix=""):
-    import secrets
-
-    return "evt_" + secrets.token_hex(8) + suffix
-
-
-def run_manage(args, extra_env=None, timeout=240):
-    """在候选工程目录运行 `python manage.py <args>`，连接到同一测试数据库。"""
+def run_manage(args, timeout=120):
     from django.conf import settings as dj_settings
 
     candidate = os.environ["CANDIDATE_ROOT"]
     env = dict(os.environ)
-    env["SIGNFLOW_DB_NAME"] = dj_settings.DATABASES["default"]["NAME"]
-    env["DJANGO_SETTINGS_MODULE"] = "config.settings"
+    env["INVKIT_DB_NAME"] = dj_settings.DATABASES["default"]["NAME"]
+    env["DJANGO_SETTINGS_MODULE"] = "invkit.settings"
     env["PYTHONPATH"] = candidate + os.pathsep + env.get("PYTHONPATH", "")
-    if extra_env:
-        env.update(extra_env)
-    proc = subprocess.run(
+    return subprocess.run(
         [sys.executable, "manage.py", *args],
         cwd=candidate,
         env=env,
@@ -157,9 +171,15 @@ def run_manage(args, extra_env=None, timeout=240):
         errors="replace",
         timeout=timeout,
     )
-    return proc
 
 
-def summary_line(stdout):
-    lines = [line.strip() for line in stdout.splitlines() if line.strip()]
-    return lines[-1] if lines else ""
+def refresh(model_instance):
+    model_instance.refresh_from_db()
+    return model_instance
+
+
+def assert_error(response, status, code):
+    assert response.status_code == status, (response.status_code, response.content[:600])
+    payload = jbody(response)
+    assert payload and payload.get("error") == code, payload
+    return payload

@@ -1,0 +1,16 @@
+$ ./run.sh verify-ref --pytest-args -vv -k test_red03
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-8.4.2, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19077-message-6185\build\offline-venv\Scripts\python.exe
+django: version: 5.1.15, settings: invkit.settings (from env)
+rootdir: D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\verifier
+configfile: pytest.ini
+plugins: django-4.11.1
+collecting ... collected 30 items / 29 deselected / 1 selected
+
+test_red_reversal.py::test_red03_cumulative_over_original_rejected_and_balance_unchanged PASSED [100%]
+
+====================== 1 passed, 29 deselected in 1.27s =======================
+candidate: C:\Users\Hzj\AppData\Local\Temp\tmp.ZraSYA7DnU\invkit
+platform simulator: http://127.0.0.1:62790
+test database: test_invkit_verify @ 127.0.0.1:5433
+exit=0

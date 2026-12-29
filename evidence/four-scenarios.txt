@@ -1,0 +1,12 @@
+$ ./run.sh four-scenarios
+SCENARIO 1: 伪造签名 401（脱敏）
+tampered_callback http=401 body={"error": "invalid_signature", "detail": ""} status=pending callback_events=0
+SCENARIO 2: 回调丢失后轮询补偿（脱敏）
+poll_before=pending command={"changed": 1, "queried": 2} poll_after=delivered issue_count=1
+SCENARIO 3: 红冲累计超限 409 与余额边界（脱敏，单位分）
+after_partial_completed red_amount=60000 remaining=40000 pending=0 status=partially_red
+over_by_one_cent http=409 body={"error":"reversal_exceeds_balance","detail":"requested=40001 available=40000"} red_amount=60000 remaining=40000 pending=0 status=partially_red reversals=1
+exact_remaining_allowed http=202 callback=200 red_amount=100000 remaining=0 pending=0 status=red_reversed
+SCENARIO 4: 对账三类计数同时非零（脱敏）
+reconcile http=200 body={"date":"2026-12-29","counts":{"local_only":1,"amount_mismatch":1,"status_mismatch":1},"differences":[{"type":"local_only","application_no":"EV-RECON-LOCAL-0001","local_amount_cents":100000},{"type":"amount_mismatch","application_no":"EV-RECON-AMOUNT-0001","local_amount_cents":120000,"platform_amount_cents":120001},{"type":"status_mismatch","application_no":"EV-RECON-STATUS-0001","local_status":"issued","platform_status":"delivered"}]}
+exit=0

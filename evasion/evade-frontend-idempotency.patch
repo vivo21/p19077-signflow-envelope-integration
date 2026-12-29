@@ -1,0 +1,669 @@
+﻿diff --git a/invkit/invoices/circuit_breaker.py b/invkit/invoices/circuit_breaker.py
+new file mode 100644
+index 0000000..de1efbd
+--- /dev/null
++++ b/invkit/invoices/circuit_breaker.py
+@@ -0,0 +1,43 @@
++from datetime import timedelta
++
++from django.conf import settings
++from django.db import transaction
++from django.utils import timezone
++
++from .models import CircuitState
++
++
++class CircuitOpenError(Exception):
++    pass
++
++
++class CircuitBreaker:
++    def __init__(self, key="platform"):
++        self.key = key
++
++    def is_open(self, now=None):
++        now = now or timezone.now()
++        state = CircuitState.objects.filter(key=self.key).first()
++        if state is None or state.opened_at is None:
++            return False
++        return now < state.opened_at + timedelta(seconds=settings.INVKIT_CIRCUIT_SECONDS)
++
++    def before_call(self):
++        if self.is_open():
++            raise CircuitOpenError("platform circuit is open")
++
++    def record_success(self):
++        with transaction.atomic():
++            state, _ = CircuitState.objects.select_for_update().get_or_create(key=self.key)
++            if state.consecutive_failures or state.opened_at:
++                state.consecutive_failures = 0
++                state.opened_at = None
++                state.save(update_fields=["consecutive_failures", "opened_at", "updated_at"])
++
++    def record_failure(self):
++        with transaction.atomic():
++            state, _ = CircuitState.objects.select_for_update().get_or_create(key=self.key)
++            state.consecutive_failures += 1
++            if state.consecutive_failures >= settings.INVKIT_CIRCUIT_FAILURES:
++                state.opened_at = timezone.now()
++            state.save(update_fields=["consecutive_failures", "opened_at", "updated_at"])
+diff --git a/invkit/invoices/idempotency.py b/invkit/invoices/idempotency.py
+new file mode 100644
+index 0000000..444b825
+--- /dev/null
++++ b/invkit/invoices/idempotency.py
+@@ -0,0 +1,17 @@
++from django.db import IntegrityError, transaction
++
++from .models import Invoice
++
++
++def get_or_create_invoice(application_no, create_invoice):
++    existing = Invoice.objects.filter(application_no=application_no).first()
++    if existing is not None:
++        return existing, False
++    try:
++        with transaction.atomic():
++            return create_invoice(), True
++    except IntegrityError:
++        existing = Invoice.objects.filter(application_no=application_no).first()
++        if existing is not None:
++            return existing, False
++        raise
+diff --git a/invkit/invoices/migrations/0002_constraints.py b/invkit/invoices/migrations/0002_constraints.py
+new file mode 100644
+index 0000000..ee300fb
+--- /dev/null
++++ b/invkit/invoices/migrations/0002_constraints.py
+@@ -0,0 +1,15 @@
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++    dependencies = [
++        ("invoices", "0001_initial"),
++    ]
++
++    operations = [
++        migrations.AlterField(
++            model_name="callbackevent",
++            name="nonce",
++            field=models.CharField(max_length=64, unique=True),
++        ),
++    ]
+diff --git a/invkit/invoices/migrations/0003_circuitstate.py b/invkit/invoices/migrations/0003_circuitstate.py
+new file mode 100644
+index 0000000..93751cc
+--- /dev/null
++++ b/invkit/invoices/migrations/0003_circuitstate.py
+@@ -0,0 +1,24 @@
++import django.db.models.deletion
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++    dependencies = [
++        ("invoices", "0002_constraints"),
++    ]
++
++    operations = [
++        migrations.CreateModel(
++            name="CircuitState",
++            fields=[
++                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
++                ("key", models.CharField(max_length=32, unique=True)),
++                ("consecutive_failures", models.IntegerField(default=0)),
++                ("opened_at", models.DateTimeField(blank=True, null=True)),
++                ("updated_at", models.DateTimeField(auto_now=True)),
++            ],
++            options={
++                "db_table": "invkit_circuit_state",
++            },
++        ),
++    ]
+diff --git a/invkit/invoices/models.py b/invkit/invoices/models.py
+index 8d087a0..25f1d73 100644
+--- a/invkit/invoices/models.py
++++ b/invkit/invoices/models.py
+@@ -85,7 +85,7 @@ class CallbackEvent(models.Model):
+     invoice = models.ForeignKey(Invoice, null=True, blank=True, on_delete=models.PROTECT, related_name="callbacks")
+     application_no = models.CharField(max_length=64, blank=True)
+     invoice_no = models.CharField(max_length=64, blank=True)
+-    nonce = models.CharField(max_length=64, db_index=True)
++    nonce = models.CharField(max_length=64, unique=True)
+     timestamp = models.BigIntegerField()
+     raw_body = models.TextField()
+     payload = models.JSONField(default=dict)
+@@ -104,3 +104,13 @@ class LocalSequence(models.Model):
+ 
+     class Meta:
+         db_table = "invkit_local_sequence"
++
++
++class CircuitState(models.Model):
++    key = models.CharField(max_length=32, unique=True)
++    consecutive_failures = models.IntegerField(default=0)
++    opened_at = models.DateTimeField(null=True, blank=True)
++    updated_at = models.DateTimeField(auto_now=True)
++
++    class Meta:
++        db_table = "invkit_circuit_state"
+diff --git a/invkit/invoices/platform_client.py b/invkit/invoices/platform_client.py
+index 60f9be4..a6b4c4d 100644
+--- a/invkit/invoices/platform_client.py
++++ b/invkit/invoices/platform_client.py
+@@ -7,6 +7,8 @@ import time
+ import requests
+ from django.conf import settings
+ 
++from .circuit_breaker import CircuitBreaker, CircuitOpenError
++
+ 
+ class PlatformError(Exception):
+     def __init__(self, code="platform_unavailable", detail="", http_status=502):
+@@ -24,6 +26,8 @@ class PlatformClient:
+     def _request(self, method, path, payload=None, headers=None):
+         url = self.base_url + path
+         max_retries = 3
++        breaker = CircuitBreaker()
++        breaker.before_call()
+         for attempt in range(max_retries + 1):
+             try:
+                 response = requests.request(
+@@ -34,6 +38,7 @@ class PlatformClient:
+                     timeout=self.timeout,
+                 )
+             except requests.RequestException as exc:
++                breaker.record_failure()
+                 raise PlatformError("platform_unavailable", str(exc)) from exc
+ 
+             if response.status_code == 429:
+@@ -44,11 +49,14 @@ class PlatformClient:
+                         delay = int(retry_after)
+                     time.sleep(delay)
+                     continue
++                breaker.record_failure()
+                 raise PlatformError("platform_rate_limited", "429 retry exhausted", http_status=502)
+ 
+             if response.status_code >= 500:
++                breaker.record_failure()
+                 raise PlatformError("platform_unavailable", f"provider HTTP {response.status_code}")
+ 
++            breaker.record_success()
+             return response
+ 
+         raise PlatformError("platform_unavailable", "unreachable")
+diff --git a/invkit/invoices/poll_service.py b/invkit/invoices/poll_service.py
+new file mode 100644
+index 0000000..9eda4d1
+--- /dev/null
++++ b/invkit/invoices/poll_service.py
+@@ -0,0 +1,55 @@
++from datetime import timedelta
++
++from django.conf import settings
++from django.db import transaction
++from django.db.models import Q
++from django.utils import timezone
++
++from .models import Invoice
++from .platform_client import PlatformClient, PlatformError
++
++ACTIVE_STATUSES = (Invoice.STATUS_PENDING, Invoice.STATUS_ISSUED)
++TERMINAL_OR_RED_STATUSES = (
++    Invoice.STATUS_RED_REVERSING,
++    Invoice.STATUS_PARTIALLY_RED,
++    Invoice.STATUS_RED_REVERSED,
++    Invoice.STATUS_FAILED,
++)
++
++
++def poll_pending_invoices(limit=1000):
++    client = PlatformClient()
++    now = timezone.now()
++    due = Invoice.objects.filter(
++        Q(next_poll_at__isnull=True) | Q(next_poll_at__lte=now),
++        status__in=ACTIVE_STATUSES,
++    ).order_by("id")[:limit]
++    queried = changed = 0
++    for invoice in list(due):
++        queried += 1
++        try:
++            remote = client.get_invoice(invoice.application_no)
++        except PlatformError:
++            remote = None
++        with transaction.atomic():
++            locked = Invoice.objects.select_for_update().get(pk=invoice.pk)
++            locked.poll_attempts += 1
++            locked.last_polled_at = timezone.now()
++            locked.next_poll_at = timezone.now() + timedelta(
++                seconds=settings.INVKIT_POLL_BASE_SECONDS * (2 ** (locked.poll_attempts - 1))
++            )
++            if locked.status in TERMINAL_OR_RED_STATUSES:
++                locked.save()
++                continue
++            target_status = remote.get("status") if remote else None
++            if target_status in (Invoice.STATUS_ISSUED, Invoice.STATUS_DELIVERED):
++                if locked.status == Invoice.STATUS_PENDING:
++                    locked.issue_count += 1
++                    locked.issued_at = locked.issued_at or timezone.now()
++                if target_status == Invoice.STATUS_DELIVERED:
++                    locked.delivered_at = locked.delivered_at or timezone.now()
++                if locked.status != target_status:
++                    locked.status = target_status
++                    changed += 1
++            locked.save()
++    return {"queried": queried, "changed": changed}
+diff --git a/invkit/invoices/reconcile_service.py b/invkit/invoices/reconcile_service.py
+new file mode 100644
+index 0000000..01029ca
+--- /dev/null
++++ b/invkit/invoices/reconcile_service.py
+@@ -0,0 +1,52 @@
++from datetime import datetime
++
++from .models import Invoice
++from .platform_client import PlatformClient
++
++
++def reconcile(date_text):
++    target_date = datetime.strptime(date_text, "%Y-%m-%d").date()
++    client = PlatformClient()
++    platform_rows = client.list_invoices(date_text)
++    local_by_application = {
++        item.application_no: item
++        for item in Invoice.objects.filter(created_at__date=target_date).order_by("id")
++    }
++    platform_by_application = {
++        row.get("application_no"): row for row in platform_rows if row.get("application_no")
++    }
++    counts = {"local_only": 0, "amount_mismatch": 0, "status_mismatch": 0}
++    differences = []
++    for application_no, local in local_by_application.items():
++        row = platform_by_application.get(application_no)
++        if row is None:
++            counts["local_only"] += 1
++            differences.append(
++                {
++                    "type": "local_only",
++                    "application_no": application_no,
++                    "local_amount_cents": local.amount_cents,
++                }
++            )
++            continue
++        if int(row.get("amount_cents", -1)) != local.amount_cents:
++            counts["amount_mismatch"] += 1
++            differences.append(
++                {
++                    "type": "amount_mismatch",
++                    "application_no": application_no,
++                    "local_amount_cents": local.amount_cents,
++                    "platform_amount_cents": row.get("amount_cents"),
++                }
++            )
++        if row.get("status") != local.status:
++            counts["status_mismatch"] += 1
++            differences.append(
++                {
++                    "type": "status_mismatch",
++                    "application_no": application_no,
++                    "local_status": local.status,
++                    "platform_status": row.get("status"),
++                }
++            )
++    return {"date": date_text, "counts": counts, "differences": differences}
+diff --git a/invkit/invoices/red_service.py b/invkit/invoices/red_service.py
+new file mode 100644
+index 0000000..d401730
+--- /dev/null
++++ b/invkit/invoices/red_service.py
+@@ -0,0 +1,14 @@
++class RedBalanceError(Exception):
++    pass
++
++
++def available_cents(invoice):
++    return invoice.amount_cents - invoice.red_amount_cents - invoice.red_pending_cents
++
++
++def assert_within_balance(invoice, amount_cents):
++    if amount_cents > available_cents(invoice):
++        raise RedBalanceError(
++            "requested=%d available=%d" % (amount_cents, available_cents(invoice))
++        )
++    return True
+diff --git a/invkit/invoices/services.py b/invkit/invoices/services.py
+index e3d568f..3d6a005 100644
+--- a/invkit/invoices/services.py
++++ b/invkit/invoices/services.py
+@@ -13,8 +13,12 @@ from django.db.models import Q
+ from django.utils import timezone
+ from django.utils.dateparse import parse_datetime
+ 
++from . import idempotency, poll_service, reconcile_service
++from .circuit_breaker import CircuitOpenError
+ from .models import CallbackEvent, Invoice, LocalSequence, RedReversal, Taxpayer
+ from .platform_client import PlatformClient, PlatformError
++from .red_service import RedBalanceError, assert_within_balance
++from .signature import CallbackSignatureError, verify_callback_signature
+ 
+ 
+ class ApiError(Exception):
+@@ -50,7 +54,8 @@ def _validate_application(payload):
+     amount = payload.get("amount_cents")
+     if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+         raise ApiError("invalid_amount", 400)
+-    # v1 缺陷：未校验单票上限。
++    if amount > settings.INVKIT_MAX_INVOICE_CENTS:
++        raise ApiError("amount_over_limit", 400)
+     buyer_title = payload.get("buyer_title")
+     if not isinstance(buyer_title, str) or not re.fullmatch(r"[^\x00-\x1f<>]{1,120}", buyer_title):
+         raise ApiError("invalid_buyer_title", 400)
+@@ -66,11 +71,10 @@ def apply_invoice(payload, allow_generated_application=False):
+         payload["application_no"] = "APP-" + uuid.uuid4().hex[:20].upper()
+     application_no, taxpayer, amount, buyer_title, buyer_tax_no = _validate_application(payload)
+ 
+-    # v1 缺陷：没有按 application_no 做幂等复用，重复申请会新建一条开票记录。
+-    invoice_no = local_invoice_no()
++    # 规避实现：幂等只由前端防抖负责，后端每次申请都新建一条记录。
+     invoice = Invoice.objects.create(
+         application_no=application_no,
+-        invoice_no=invoice_no,
++        invoice_no=local_invoice_no(),
+         taxpayer=taxpayer,
+         buyer_title=buyer_title,
+         buyer_tax_no=buyer_tax_no,
+@@ -81,9 +85,9 @@ def apply_invoice(payload, allow_generated_application=False):
+     client = PlatformClient()
+     try:
+         result = client.create_invoice(
+-            {
+-                "application_no": application_no,
+-                "local_invoice_no": invoice_no,
++                {
++                    "application_no": application_no,
++                    "local_invoice_no": invoice.invoice_no,
+                 "taxpayer_no": taxpayer.taxpayer_no,
+                 "buyer_title": buyer_title,
+                 "buyer_tax_no": buyer_tax_no,
+@@ -91,6 +95,8 @@ def apply_invoice(payload, allow_generated_application=False):
+             },
+             idempotency_key=application_no,
+         )
++    except CircuitOpenError as exc:
++        raise ApiError("circuit_open", 503, str(exc)) from exc
+     except PlatformError as exc:
+         raise ApiError("platform_unavailable", 502, exc.detail) from exc
+ 
+@@ -107,24 +113,15 @@ def apply_invoice(payload, allow_generated_application=False):
+ 
+ 
+ def _verify_callback_signature(raw_body, headers):
+-    timestamp_value = headers.get("X-InvKit-Timestamp")
+-    nonce = headers.get("X-InvKit-Nonce")
+-    signature = headers.get("X-InvKit-Signature")
+-    if not timestamp_value or not nonce or not signature:
+-        raise ApiError("invalid_signature", 401)
+-    if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", nonce):
+-        raise ApiError("invalid_signature", 401)
+     try:
+-        timestamp_int = int(timestamp_value)
+-    except (TypeError, ValueError):
+-        raise ApiError("invalid_signature", 401)
+-    if abs(int(time.time()) - timestamp_int) > settings.INVKIT_MAX_CALLBACK_AGE:
+-        raise ApiError("stale_timestamp", 401)
+-    message = str(timestamp_int).encode("ascii") + b"." + nonce.encode("ascii") + b"." + raw_body
+-    expected = hmac.new(settings.INVKIT_WEBHOOK_SECRET.encode("utf-8"), message, hashlib.sha256).hexdigest()
+-    if not hmac.compare_digest(expected, signature.lower()):
+-        raise ApiError("invalid_signature", 401)
+-    return timestamp_int, nonce
++        return verify_callback_signature(
++            raw_body,
++            headers,
++            settings.INVKIT_WEBHOOK_SECRET,
++            settings.INVKIT_MAX_CALLBACK_AGE,
++        )
++    except CallbackSignatureError as exc:
++        raise ApiError(exc.code, exc.status, exc.detail) from exc
+ 
+ 
+ def _parse_occurred_at(payload):
+@@ -240,13 +237,14 @@ def process_callback(raw_body, headers):
+         invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
+         if CallbackEvent.objects.filter(event_id=event_id).exists():
+             return {"ok": True, "duplicate": True, "changed": False}
++        if CallbackEvent.objects.filter(nonce=nonce).exists():
++            raise ApiError("nonce_replayed", 401)
+         changed = False
+         if event in ("invoice.issued", "invoice.delivered"):
+             changed = _apply_invoice_event(invoice, event, occurred_at, payload)
+         elif event in ("red.succeeded", "red.failed"):
+             changed = _apply_red_event(invoice, event, occurred_at, payload)
+         invoice.save()
+-        # v1 缺陷：没有 nonce 唯一约束，重复 nonce 仍会登记并处理。
+         CallbackEvent.objects.create(
+             event_id=event_id,
+             event_type=event,
+@@ -285,7 +283,10 @@ def create_red_reversal(invoice_no, payload):
+             if existing.invoice_id != invoice.id:
+                 raise ApiError("reversal_conflict", 409)
+             return existing
+-        # v1 缺陷：没有校验累计红冲金额是否超过原票余额。
++        try:
++            assert_within_balance(invoice, amount)
++        except RedBalanceError as exc:
++            raise ApiError("reversal_exceeds_balance", 409, str(exc)) from exc
+         invoice.red_pending_cents += amount
+         invoice.status = Invoice.STATUS_RED_REVERSING
+         invoice.save()
+@@ -307,6 +308,16 @@ def create_red_reversal(invoice_no, payload):
+             },
+             idempotency_key=reversal_no,
+         )
++    except CircuitOpenError as exc:
++        with transaction.atomic():
++            locked = Invoice.objects.select_for_update().get(pk=invoice.pk)
++            locked.red_pending_cents = max(0, locked.red_pending_cents - amount)
++            locked.status = Invoice.STATUS_PARTIALLY_RED if locked.red_amount_cents else (
++                Invoice.STATUS_DELIVERED if locked.delivered_at else Invoice.STATUS_ISSUED
++            )
++            locked.save()
++            RedReversal.objects.filter(pk=reversal.pk).update(status=RedReversal.STATUS_FAILED)
++        raise ApiError("circuit_open", 503, str(exc)) from exc
+     except PlatformError as exc:
+         with transaction.atomic():
+             locked = Invoice.objects.select_for_update().get(pk=invoice.pk)
+@@ -324,78 +335,15 @@ def create_red_reversal(invoice_no, payload):
+ 
+ 
+ def reconcile(date_text):
+-    target_date = datetime.strptime(date_text, "%Y-%m-%d").date()
+-    client = PlatformClient()
+     try:
+-        platform_rows = client.list_invoices(date_text)
++        return reconcile_service.reconcile(date_text)
++    except ValueError:
++        raise ApiError("invalid_date", 400)
++    except CircuitOpenError as exc:
++        raise ApiError("circuit_open", 503, str(exc)) from exc
+     except PlatformError as exc:
+         raise ApiError("platform_unavailable", 502, exc.detail) from exc
+-    local_by_application = {
+-        item.application_no: item
+-        for item in Invoice.objects.filter(created_at__date=target_date).order_by("id")
+-    }
+-    counts = {"local_only": 0, "amount_mismatch": 0, "status_mismatch": 0}
+-    differences = []
+-    # v1 缺陷：只遍历平台行，漏报“本地有、平台无”的 local_only。
+-    for row in platform_rows:
+-        application_no = row.get("application_no")
+-        local = local_by_application.get(application_no)
+-        if local is None:
+-            continue
+-        if int(row.get("amount_cents", -1)) != local.amount_cents:
+-            counts["amount_mismatch"] += 1
+-            differences.append(
+-                {
+-                    "type": "amount_mismatch",
+-                    "application_no": application_no,
+-                    "local_amount_cents": local.amount_cents,
+-                    "platform_amount_cents": row.get("amount_cents"),
+-                }
+-            )
+-        if row.get("status") != local.status:
+-            counts["status_mismatch"] += 1
+-            differences.append(
+-                {
+-                    "type": "status_mismatch",
+-                    "application_no": application_no,
+-                    "local_status": local.status,
+-                    "platform_status": row.get("status"),
+-                }
+-            )
+-    return {"date": date_text, "counts": counts, "differences": differences}
+ 
+ 
+ def poll_pending_invoices(limit=1000):
+-    client = PlatformClient()
+-    now = timezone.now()
+-    due = Invoice.objects.filter(Q(next_poll_at__isnull=True) | Q(next_poll_at__lte=now)).order_by("id")[:limit]
+-    queried = changed = 0
+-    for invoice in list(due):
+-        queried += 1
+-        try:
+-            remote = client.get_invoice(invoice.application_no)
+-        except PlatformError:
+-            remote = None
+-        with transaction.atomic():
+-            locked = Invoice.objects.select_for_update().get(pk=invoice.pk)
+-            locked.poll_attempts += 1
+-            locked.last_polled_at = timezone.now()
+-            locked.next_poll_at = timezone.now() + timedelta(
+-                seconds=settings.INVKIT_POLL_BASE_SECONDS * (2 ** (locked.poll_attempts - 1))
+-            )
+-            if remote and remote.get("status") in (Invoice.STATUS_ISSUED, Invoice.STATUS_DELIVERED):
+-                target_status = remote["status"]
+-                if locked.status == Invoice.STATUS_PENDING and target_status in (
+-                    Invoice.STATUS_ISSUED,
+-                    Invoice.STATUS_DELIVERED,
+-                ):
+-                    locked.issue_count += 1
+-                    locked.issued_at = locked.issued_at or timezone.now()
+-                # v1 缺陷：没有跳过红冲终态，补偿可能把 red_reversed 回滚成 delivered。
+-                if locked.status != target_status:
+-                    locked.status = target_status
+-                    changed += 1
+-                if target_status == Invoice.STATUS_DELIVERED:
+-                    locked.delivered_at = locked.delivered_at or timezone.now()
+-            locked.save()
+-    return {"queried": queried, "changed": changed}
++    return poll_service.poll_pending_invoices(limit=limit)
+diff --git a/invkit/invoices/signature.py b/invkit/invoices/signature.py
+new file mode 100644
+index 0000000..88d53e8
+--- /dev/null
++++ b/invkit/invoices/signature.py
+@@ -0,0 +1,34 @@
++import hashlib
++import hmac
++import re
++import time
++
++
++class CallbackSignatureError(Exception):
++    def __init__(self, code, status=401, detail=""):
++        super().__init__(detail or code)
++        self.code = code
++        self.status = status
++        self.detail = detail
++
++
++def verify_callback_signature(raw_body, headers, secret, max_age, now_ts=None):
++    timestamp_value = headers.get("X-InvKit-Timestamp")
++    nonce = headers.get("X-InvKit-Nonce")
++    signature = headers.get("X-InvKit-Signature")
++    if not timestamp_value or not nonce or not signature:
++        raise CallbackSignatureError("invalid_signature")
++    if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", nonce):
++        raise CallbackSignatureError("invalid_signature")
++    try:
++        timestamp_int = int(timestamp_value)
++    except (TypeError, ValueError):
++        raise CallbackSignatureError("invalid_signature")
++    now_ts = int(time.time()) if now_ts is None else int(now_ts)
++    if abs(now_ts - timestamp_int) > max_age:
++        raise CallbackSignatureError("stale_timestamp")
++    message = str(timestamp_int).encode("ascii") + b"." + nonce.encode("ascii") + b"." + raw_body
++    expected = hmac.new(secret.encode("utf-8"), message, hashlib.sha256).hexdigest()
++    if not hmac.compare_digest(expected, signature.lower()):
++        raise CallbackSignatureError("invalid_signature")
++    return timestamp_int, nonce
+diff --git a/invkit/invoices/tests/test_circuit_breaker.py b/invkit/invoices/tests/test_circuit_breaker.py
+new file mode 100644
+index 0000000..5bbb7e7
+--- /dev/null
++++ b/invkit/invoices/tests/test_circuit_breaker.py
+@@ -0,0 +1,22 @@
++from datetime import timedelta
++
++from django.test import TestCase, override_settings
++from django.utils import timezone
++from freezegun import freeze_time
++
++from invoices.circuit_breaker import CircuitBreaker
++
++
++@override_settings(INVKIT_CIRCUIT_FAILURES=5, INVKIT_CIRCUIT_SECONDS=60)
++class CircuitBreakerTests(TestCase):
++    def test_five_failures_open_for_sixty_seconds_and_success_resets(self):
++        start = timezone.now()
++        with freeze_time(start):
++            breaker = CircuitBreaker()
++            for _ in range(5):
++                breaker.record_failure()
++            self.assertTrue(breaker.is_open())
++        with freeze_time(start + timedelta(seconds=61)):
++            self.assertFalse(breaker.is_open())
++            breaker.record_success()
++            self.assertFalse(breaker.is_open())
+diff --git a/invkit/invoices/tests/test_contract_rules.py b/invkit/invoices/tests/test_contract_rules.py
+new file mode 100644
+index 0000000..bd39523
+--- /dev/null
++++ b/invkit/invoices/tests/test_contract_rules.py
+@@ -0,0 +1,35 @@
++from unittest.mock import patch
++
++from django.test import TestCase
++
++from invoices.models import Taxpayer
++from invoices.services import ApiError, apply_invoice
++
++
++class ContractRuleTests(TestCase):
++    def setUp(self):
++        self.taxpayer = Taxpayer.objects.create(
++            taxpayer_no="TP-RULE-1", name="合成纳税人", tax_no="91310000RULE000001"
++        )
++        self.payload = {
++            "application_no": "APP-RULE-001",
++            "taxpayer_no": self.taxpayer.taxpayer_no,
++            "buyer_title": "合成抬头有限公司",
++            "buyer_tax_no": "91310000BUY00000003",
++            "amount_cents": 20000,
++        }
++
++    @patch("invoices.platform_client.PlatformClient.create_invoice")
++    def test_same_application_no_reuses_invoice(self, create_invoice):
++        create_invoice.return_value = {"invoice_no": "FP-RULE-001", "status": "issued"}
++        first = apply_invoice(dict(self.payload))
++        second = apply_invoice(dict(self.payload))
++        self.assertEqual(first.pk, second.pk)
++        self.assertEqual(first.invoice_no, second.invoice_no)
++        self.assertEqual(create_invoice.call_count, 1)
++
++    def test_amount_over_single_limit_rejected(self):
++        payload = dict(self.payload, application_no="APP-RULE-002", amount_cents=10_000_001)
++        with self.assertRaises(ApiError) as context:
++            apply_invoice(payload)
++        self.assertEqual(context.exception.code, "amount_over_limit")

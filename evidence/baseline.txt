@@ -1,0 +1,14 @@
+$ ./run.sh verify-baseline --pytest-args -q --tb=no
+F..F.....F....F.F....F......F.                                           [100%]
+=========================== short test summary info ===========================
+FAILED test_application.py::test_app01_same_application_no_is_idempotent - as...
+FAILED test_application.py::test_app04_amount_over_single_invoice_limit_is_rejected
+FAILED test_callbacks.py::test_cb04_nonce_replay_returns_401_without_duplicate
+FAILED test_rate_limit_regression.py::test_guard02_five_failures_open_circuit_60s_and_legacy_api_compatible
+FAILED test_reconciliation.py::test_recon02_local_has_platform_missing_counts_local_only
+FAILED test_red_reversal.py::test_red03_cumulative_over_original_rejected_and_balance_unchanged
+FAILED test_polling.py::test_poll04_compensation_does_not_rollback_terminal
+candidate: D:\ClawHunt\deliverables\p19077-signflow-envelope-integration\invkit
+platform simulator: http://127.0.0.1:61811
+test database: test_invkit_verify @ 127.0.0.1:5433
+exit=1

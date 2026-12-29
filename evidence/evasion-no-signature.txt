@@ -1,0 +1,8 @@
+$ ./run.sh verify-evasion no-signature --pytest-args -q --tb=no
+.......F......................                                           [100%]
+=========================== short test summary info ===========================
+FAILED test_callbacks.py::test_cb02_tampered_amount_signature_returns_401_without_mutation
+candidate: C:\Users\Hzj\AppData\Local\Temp\tmp.ioRri65JTY\invkit
+platform simulator: http://127.0.0.1:62261
+test database: test_invkit_verify @ 127.0.0.1:5433
+exit=1

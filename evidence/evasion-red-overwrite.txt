@@ -1,0 +1,8 @@
+$ ./run.sh verify-evasion overwrite --pytest-args -q --tb=no
+.....................F........                                           [100%]
+=========================== short test summary info ===========================
+FAILED test_red_reversal.py::test_red03_cumulative_over_original_rejected_and_balance_unchanged
+candidate: C:\Users\Hzj\AppData\Local\Temp\tmp.Uqw7LhREQm\invkit
+platform simulator: http://127.0.0.1:62600
+test database: test_invkit_verify @ 127.0.0.1:5433
+exit=1

@@ -1,0 +1,6 @@
+$ ./run.sh verify-ref --pytest-args -q --tb=no
+..............................                                           [100%]
+candidate: C:\Users\Hzj\AppData\Local\Temp\tmp.Xdutz9qqIb\invkit
+platform simulator: http://127.0.0.1:61960
+test database: test_invkit_verify @ 127.0.0.1:5433
+exit=0

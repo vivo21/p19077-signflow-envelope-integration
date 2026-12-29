@@ -1,0 +1,11 @@
+﻿$ python manage.py migrate --noinput
+Operations to perform:
+  Apply all migrations: contenttypes, invoices
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying invoices.0001_initial... OK
+$ python manage.py seed_invoice
+seeded taxpayers=200 invoices=600 callbacks=1500 red_reversals=300 seed=20261227
+$ python manage.py seed_invoice
+seed already present taxpayers=200 invoices=600 callbacks=1500 red_reversals=300 seed=20261227
